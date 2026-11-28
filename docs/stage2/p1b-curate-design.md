@@ -1,8 +1,10 @@
 # Stage 2 · P1b: curate the whole-market daily data (design)
 
-Status: **reviewed**, 2026-11-26; decisions at the end. Build step 1 (`pit.identity`, staged `corporate_events`) is built and run on production data (scratch output); not wired into `eod` yet. Built on the P1a survey ([p1-data-survey.md](p1-data-survey.md)) and a
-prototype run of the identity rules on the production data; replaces sections 3–6 of
-[p1-universe-design.md](p1-universe-design.md). Nothing here is built yet.
+Status: **built**, 2026-11-29; decisions at the end. All six build steps are done: `pit.identity`,
+`pit.security_types` and `universe_daily` run in `eod` (from 2026-11-30), and `pit.query` has `get_universe`,
+`get_security`, `get_daily_bars` and `get_fetch_list`. Each section below ends with what was built and measured.
+Designed from the P1a survey ([p1-data-survey.md](p1-data-survey.md)) and a prototype run of the identity rules
+on the production data; replaces sections 3–6 of [p1-universe-design.md](p1-universe-design.md).
 
 ## Goal
 
@@ -359,7 +361,11 @@ vs not; ties and cuts by rule; and the P2 sizing (securities ever eligible, smal
 4. **`adjust()` per security**, rule 15 per security.
 5. **`universe_daily`** in dbt, `get_universe` / `get_daily_bars` / `get_security`, coverage report (built
    2026-11-28).
-6. Docs: README data table, `docs/setup.md`, and P2's fetch list.
+6. Docs: README data table, `docs/setup.md`, and P2's fetch list (built 2026-11-29). `pit.query.get_fetch_list()`
+   gives one row per (ever-eligible security, vendor symbol): 8,266 ranges for 8,038 securities, 98 symbols
+   shared by two securities over different dates. Each row has the whole served range and the eligible span:
+   13.5M traded security-days over the securities' lives, 9.2M of them eligible. Which to fetch at 1 minute is
+   P2's first decision.
 
 ## Decisions (2026-11-26)
 

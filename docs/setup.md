@@ -73,6 +73,7 @@ uv run ruff check src tests dags scripts plugins
 | IBKR account with an OPRA subscription | Option quotes, IV and greeks | Either a **paper** account with market-data sharing turned on (simplest; but your own live logins then compete for the data, IBKR code 10197), or, as this deployment does, a **separate user** on the account with its own market-data subscriptions (they are per user). Either way the compose file sets the API to read-only |
 | A second IBKR username for the collector (recommended) | Two sessions on one username kick each other off | Without one, logging into TWS or the mobile app on the same user disconnects the Gateway |
 | Alpaca account (free) | 5-min and daily bars, corporate actions, asset attributes | Paper keys are enough: same market data, no access to money |
+| A contact email for SEC (`SEC_USER_AGENT`) | SEC files used to type the whole market (fail-to-deliver descriptions, fund lists, tickers) | SEC asks automated clients to name a contact in the User-Agent, e.g. `pit-market-data you+sec@example.com`. It stays in `.env`; without it the SEC fetches refuse to run |
 | Discord webhook or SMTP account | Status cards and alerts | Optional, but monitoring is silent without one |
 | DeepSeek API key | The Ops Copilot | Optional; collection doesn't need it |
 
@@ -97,7 +98,7 @@ uv run ruff check src tests dags scripts plugins
 4. **Unpause the DAGs.** A fresh Airflow database pauses new DAGs:
 
    ```bash
-   for d in option_snapshots equity_bars eod contract_cache watchdog_check gateway_precheck gateway_check warmup_check progress_check; do
+   for d in option_snapshots equity_bars eod contract_cache watchdog_check gateway_precheck gateway_check warmup_check progress_check universe_refresh; do
      docker compose exec airflow airflow dags unpause $d
    done
    ```
@@ -113,6 +114,22 @@ uv run ruff check src tests dags scripts plugins
    ```bash
    docker compose exec airflow python -m pit.pipeline backfill config/alpaca_bars.toml 2025-01-01 2026-01-01
    ```
+
+7. **Build the whole-market daily data** (Stage 2 P1; once, then `eod` and the quarterly `universe_refresh` keep
+   it current). Run it outside market hours: the discovery and backfill take about an hour and use Alpaca's rate
+   limit, and the curation steps need a few GB of the container's memory.
+
+   ```bash
+   docker compose exec airflow python -m pit.universe refresh config/alpaca_bars.toml  # symbols incl. delisted, daily bars since 2016
+   docker compose exec airflow python -m pit.sec backfill                              # SEC type sources (needs SEC_USER_AGENT)
+   docker compose exec airflow python -m pit.identity /opt/airflow/data                # symbols -> securities
+   docker compose exec airflow python -m pit.security_types /opt/airflow/data          # type per security
+   docker compose exec airflow bash -c "cd /opt/airflow && /home/airflow/dbt/bin/dbt build --project-dir dbt --profiles-dir dbt"
+   ```
+
+   Then `pit.query.get_universe(session)` lists who was tradable at a session's open, and
+   `get_daily_bars(security_ids, start, end, as_of=...)` returns adjusted daily bars by security
+   ([design](stage2/p1b-curate-design.md)).
 
 ### Keep the host up
 

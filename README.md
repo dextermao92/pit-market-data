@@ -85,6 +85,11 @@ a bind mount, so the Parquet files stay on the host and can be queried directly.
 | Daily bars | Alpaca | Daily OHLCV, unadjusted | Same | Used to reconcile the 5-min bars |
 | Corporate actions | Alpaca | Event: splits, stock and cash dividends | Same | Full history refetched daily; each fetch is a new version |
 | Asset attributes | Alpaca `/v2/assets` | Daily snapshot | Same | Feeds the SCD2 security master |
+| Whole-market daily bars | Alpaca | Daily OHLCV, unadjusted | Every US-listed symbol found by discovery, delisted ones included (24,498 since 2016) | 2016 on; quarterly rediscovery, last 10 sessions refetched nightly |
+| Whole-market corporate actions | Alpaca | Event: every type (splits, dividends, renames, mergers, spin-offs) | Whole market | 2016 on, refetched in full weekly |
+| Listings | Nasdaq Trader symbol directories | Daily snapshot | Current listings: names, exchange, ETF flag | From 2026-11-26; history builds up |
+| Security descriptions, fund lists, tickers | SEC fail-to-deliver files, fund series/class files, `company_tickers_exchange.json` | Half-month / yearly / weekly | Whole market | 2016 on |
+| **Securities, types, daily universe** (curated) | Built from the above | Per security and session | 22,819 securities; 2,850–3,940 eligible a day | `curated/identity`, `universe_daily` ([design](docs/stage2/p1b-curate-design.md)) |
 
 **Option chains**, all configured as `[[chains]]` blocks in [`config/ibkr.toml`](config/ibkr.toml):
 
@@ -271,8 +276,12 @@ context budget and memory experiments.
   `as_of` before the first ingest returns nothing rather than pretending.
 - **Option history has permanent gaps** wherever the Gateway was down. They are recorded, not filled.
 - **IV and greeks are IBKR's model values**, stored as received, not recomputed.
-- **Survivorship.** Universes are fixed lists chosen today. The security master tracks renames and delistings from
-  the first run on, but past delisted names are not reconstructed.
+- **Survivorship.** The intraday and option universes are fixed lists chosen today. The whole-market daily data
+  (Stage 2) does include delisted stocks, found by brute-force discovery since 2016; a symbol that never had SIP
+  bars (OTC-only) is not in it.
+- **Identity and type use hindsight.** That FB became META, or that a ticker was a fund, is decided with today's
+  data; prices and corporate actions stay point-in-time, and the daily universe only uses sessions before each
+  date. Daily bars are the latest vendor version (identity is rebuilt, not versioned).
 - **Partly attended.** IB Gateway needs a 2FA approval from time to time, so the options pipeline is not fully
   unattended.
 - **5-minute granularity, one machine, batch.** No tick data, streaming or cloud; no strategies, backtests or UI.
@@ -292,6 +301,7 @@ context budget and memory experiments.
 
 - [docs/setup.md](docs/setup.md): setup, configuration, moving to another machine
 - [docs/project-history.md](docs/project-history.md): how it was built, and the measurements along the way
+- [docs/stage2/](docs/stage2/): the whole-market daily data: design, data survey, identity, types, universe
 - [ops/](ops/): runbooks, incident write-ups, SLOs, the bad-data drill
 - [evals/README.md](evals/README.md): the Copilot evals in full
 

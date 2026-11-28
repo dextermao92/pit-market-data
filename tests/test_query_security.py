@@ -88,3 +88,11 @@ def test_get_universe(root):
     assert query.get_universe(date(2026, 11, 30), data_dir=root)["security_id"].to_list() == ["meta", "x"]
     assert query.get_universe(date(2026, 11, 30), eligible_only=False, data_dir=root).height == 3
     assert query.get_universe(date(2026, 12, 1), data_dir=root).height == 0
+
+
+def test_get_fetch_list(root):
+    out = query.get_fetch_list(data_dir=root)
+    # meta is the only eligible security; FB and META are both served under META
+    assert out.select("security_id", "fetch_symbol", "first_session", "last_session", "eligible_days").rows() == [
+        ("meta", "META", date(2021, 3, 1), date(2026, 11, 20), 1)]
+    assert out["symbols"].to_list() == [["FB", "META"]]

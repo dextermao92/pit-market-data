@@ -137,3 +137,33 @@ def get_daily_bars(security_ids: list[str], start: date, end: date, *, as_of: da
     if traded_only:
         window = window.filter(pl.col("volume") > 0)
     return window.sort("security_id", "session")
+
+
+def get_fetch_list(*, data_dir: Path | None = None) -> pl.DataFrame:
+    """P2's 1-minute fetch list: one row per (security ever eligible, vendor symbol that serves it).
+
+    The vendor serves a renamed security's whole history under its current symbol, so a chain of renames is one
+    range (fetch_symbol META for FB and META); a reused ticker gives two securities the same fetch_symbol over
+    different dates. first/last_session span the security's periods served by that symbol; first/last_eligible
+    and eligible_days say where in it the security was in the universe, for P2 to fetch the whole life or only
+    the eligible span.
+    """
+    root = _data_dir(data_dir) / "curated"
+    eligible = (pl.scan_parquet(root / "universe_daily.parquet").filter("eligible")
+                .select("security_id", "session").collect())
+    periods = (pl.read_parquet(root / "identity" / "security_symbols.parquet")
+               .join(eligible.select("security_id").unique(), on="security_id"))
+    ranges = (periods.group_by("security_id", "fetch_symbol")
+              .agg(first_session=pl.col("valid_from").min(), last_session=pl.col("valid_to").max(),
+                   symbols=pl.col("symbol").unique().sort()))
+    # a universe session d follows a bar on d-1, so it belongs to the range that started before d
+    spans = (eligible.sort("session")
+             .join_asof(ranges.select("security_id", "fetch_symbol", "first_session").sort("first_session"),
+                        left_on="session", right_on="first_session", by="security_id",
+                        strategy="backward", allow_exact_matches=False, check_sortedness=False)
+             .group_by("security_id", "fetch_symbol")
+             .agg(first_eligible=pl.col("session").min(), last_eligible=pl.col("session").max(),
+                  eligible_days=pl.len()))
+    return (ranges.join(spans, on=["security_id", "fetch_symbol"], how="left")
+            .with_columns(pl.col("eligible_days").fill_null(0))
+            .sort("fetch_symbol", "first_session"))

@@ -284,7 +284,10 @@ def backfill(config_path: str, through: date | None = None, stop_by: datetime | 
         missing = est.join(empty, on=["fetch_symbol", "month"], how="semi")
         if missing.height:
             run(plan_batches(missing, cfg["bars_per_batch"], cfg["max_symbols"], seed=1), "recheck")
-    stats["minutes"] = round((time.monotonic() - t0) / 60, 1)
+    held = done_pairs(data_dir).select("fetch_symbol", "month").unique()
+    left = est.join(held, on=["fetch_symbol", "month"], how="anti")
+    stats |= {"minutes": round((time.monotonic() - t0) / 60, 1), "symbol_months": est.height,
+              "symbol_months_left": left.height, "est_bars_left": int(left["est_bars"].sum())}
     print(f"minute_bars: {'stopped' if stats['stopped'] else 'done'} {stats}", flush=True)
     return stats
 

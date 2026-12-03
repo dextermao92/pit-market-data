@@ -98,7 +98,7 @@ uv run ruff check src tests dags scripts plugins
 4. **Unpause the DAGs.** A fresh Airflow database pauses new DAGs:
 
    ```bash
-   for d in option_snapshots equity_bars eod contract_cache watchdog_check gateway_precheck gateway_check warmup_check progress_check universe_refresh; do
+   for d in option_snapshots equity_bars eod contract_cache watchdog_check gateway_precheck gateway_check warmup_check progress_check universe_refresh minute_bars; do
      docker compose exec airflow airflow dags unpause $d
    done
    ```
@@ -130,6 +130,11 @@ uv run ruff check src tests dags scripts plugins
    Then `pit.query.get_universe(session)` lists who was tradable at a session's open, and
    `get_daily_bars(security_ids, start, end, as_of=...)` returns adjusted daily bars by security
    ([design](stage2/p1b-curate-design.md)).
+
+8. **1-minute bars** (Stage 2 P2): the `minute_bars` DAG fetches them every evening from 18:30 ET until the next
+   collection window and resumes where it stopped; the whole history is ~33 hours of requests. To start it by
+   hand: `docker compose exec airflow python -m pit.minute_bars backfill config/alpaca_bars.toml`
+   ([design](stage2/p2-minute-bars-design.md)).
 
 ### Keep the host up
 

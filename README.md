@@ -90,6 +90,7 @@ a bind mount, so the Parquet files stay on the host and can be queried directly.
 | Listings | Nasdaq Trader symbol directories | Daily snapshot | Current listings: names, exchange, ETF flag | From 2026-11-26; history builds up |
 | Security descriptions, fund lists, tickers | SEC fail-to-deliver files, fund series/class files, `company_tickers_exchange.json` | Half-month / yearly / weekly | Whole market | 2016 on |
 | **Securities, types, daily universe** (curated) | Built from the above | Per security and session | 22,819 securities; 2,850–3,940 eligible a day | `curated/identity`, `universe_daily` ([design](docs/stage2/p1b-curate-design.md)) |
+| Whole-market 1-minute bars | Alpaca (SIP) | 1-minute OHLCV, unadjusted, 04:00–20:00 ET | Every security ever eligible (8,169 vendor symbols), delisted ones included | 2016 on; backfill started 2026-12-02 (~33 hours of requests over US nights) ([design](docs/stage2/p2-minute-bars-design.md)) |
 
 **Option chains**, all configured as `[[chains]]` blocks in [`config/ibkr.toml`](config/ibkr.toml):
 
@@ -161,6 +162,7 @@ derives run slots from the exchange calendar, so holidays, half days and DST nee
 | `eod` | 17:30, trading days | Corporate actions, asset snapshot, daily bars, a refetch of the last 10 sessions to capture revisions, the market calendar table (`market_calendar`: sessions, hours, half days, holidays), security identity and type (`curated/identity`), then `dbt build` (including `universe_daily`: who was tradable at each session's open); on a market holiday only the calendar table and a holiday notice |
 | `watchdog_check` | Every 5 min in market hours | Alerts when a dataset has had no new data for 15 min, independently of the collectors |
 | `universe_refresh` | First Saturday of each quarter, 20:00 | Whole-market symbol discovery (including delisted stocks) and an incremental daily-bar backfill since 2016 ([design](docs/stage2/p1-universe-design.md)) |
+| `minute_bars` | Daily 18:30 | Whole-market 1-minute bars: resumes the backfill until the next collection window, then fetches each month after it closes ([design](docs/stage2/p2-minute-bars-design.md)) |
 | Status checks | 08:00–09:28, hourly to 15:00, after `eod` | Gateway check, warm-up check, progress, close summary |
 
 Option snapshots are never backfilled. A missed slot shows up as a jump in the freshness gap in `pipeline_runs` and
@@ -301,7 +303,7 @@ context budget and memory experiments.
 
 - [docs/setup.md](docs/setup.md): setup, configuration, moving to another machine
 - [docs/project-history.md](docs/project-history.md): how it was built, and the measurements along the way
-- [docs/stage2/](docs/stage2/): the whole-market daily data: design, data survey, identity, types, universe
+- [docs/stage2/](docs/stage2/): the whole-market data: design, data survey, identity, types, universe, 1-minute bars
 - [ops/](ops/): runbooks, incident write-ups, SLOs, the bad-data drill
 - [evals/README.md](evals/README.md): the Copilot evals in full
 

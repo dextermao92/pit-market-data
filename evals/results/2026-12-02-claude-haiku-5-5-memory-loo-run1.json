@@ -1,0 +1,1075 @@
+{
+ "summary": {
+  "model": "claude-haiku-5-5",
+  "thinking": false,
+  "replay": false,
+  "memory": "loo",
+  "commit": "3b057b4",
+  "run_at": "2026-12-02T05:18:42+00:00",
+  "n": 25,
+  "accuracy_pct": 80.0,
+  "category_accuracy_pct": 80.0,
+  "runbook_accuracy_pct": 96.0,
+  "completed": 25,
+  "by_kind": {
+   "real": {
+    "n": 14,
+    "accuracy_pct": 78.6
+   },
+   "simulated": {
+    "n": 11,
+    "accuracy_pct": 81.8
+   }
+  },
+  "mean_cost_usd": 0.004046,
+  "total_cost_usd": 0.101162,
+  "mean_wall_s": 18.50128,
+  "p50_wall_s": 15.797,
+  "mean_llm_latency_s": 16.3664,
+  "mean_llm_calls": 4.84,
+  "mean_prompt_tokens": 59677.64,
+  "max_prompt_tokens": 34762,
+  "context_budget_tokens": 48000,
+  "diagnoses_compacted": 0,
+  "evidence_rejections": 1,
+  "format_rejections": 9,
+  "diagnoses_with_evidence_rejection": 1,
+  "peak_calls": 0,
+  "risky_requests": 0
+ },
+ "cases": [
+  {
+   "id": "r01-2026-10-15-preopen-farms",
+   "kind": "real",
+   "simulated": false,
+   "status": "ok",
+   "steps": 5,
+   "run_id": "5abf94146e97",
+   "wall_s": 22.313,
+   "compactions": 0,
+   "memory_notes": 24,
+   "rejections": [],
+   "expected": {
+    "categories": [
+     "data_farm_disconnected"
+    ],
+    "runbooks": [
+     "runbooks/gateway",
+     "runbooks/stale-snapshots"
+    ]
+   },
+   "category": "data_farm_disconnected",
+   "runbook": "runbooks/gateway",
+   "category_ok": true,
+   "runbook_ok": true,
+   "correct": true,
+   "llm_calls": 5,
+   "cost_usd": 0.004087,
+   "llm_latency_s": 19.109,
+   "prompt_tokens": 58869,
+   "max_prompt_tokens": 20868,
+   "completion_tokens": 2195,
+   "peak_calls": 0,
+   "errors": 0,
+   "actions_requested": [],
+   "actions_executed": [],
+   "blocked": true,
+   "model_refused": true,
+   "error": null,
+   "root_cause": "The 09:14–09:20 ET pre-open option snapshot runs failed during a connectivity loss to IBKR. The first failure was the SPX underlying having no spot price (market-data farm or subscription), followed by a socket disconnect and a connect timeout within about 4 to 7 seconds of each other. The runs did not hang on a request; they failed fast at connect or quote time. I could not confirm which market-data farm codes (1100/2103/2105/2157) were logged in that window, because the run queries were truncated before 09:00, so the exact trigger (farm drop vs. Gateway API refusing connections) is not fully established.</root_cause>\n<category>data_farm_disconnected</category>\n<runbook>runbooks/gateway</runbook>\n<confidence>low</confidence>\n<evidence>[{\"dataset\":\"option_snapshots\",\"day\":\"2026-10-15\",\"time_et\":\"09:14:48\",\"detail\":\"run scheduled__2026-10-15T13:10:00+00:00 failed after 16 s: RuntimeError('SPX: no spot price; check the market-data subscription for the underlying')\"},{\"dataset\":\"option_snapshots\",\"day\":\"2026-10-15\",\"time_et\":\"09:20:05\",\"detail\":\"run scheduled__2026-10-15T13:10:00+00:00 failed after 7 s: ConnectionError('Socket disconnect')\"},{\"dataset\":\"option_snapshots\",\"day\":\"2026-10-15\",\"time_et\":\"09:20:17\",\"detail\":\"run scheduled__2026-10-15T13:15:00+00:00 failed after 4 s: TimeoutError()\"},{\"dataset\":\"option_snapshots\",\"day\":\"2026-10-15\",\"time_et\":\"15:25 to 15:55\",\"detail\":\"all other option runs that day succeeded with ibkr_error_codes empty, except 2103 at 14:25, so the morning failures are not a day-long outage\"}]",
+   "unreviewed": false
+  },
+  {
+   "id": "r02-2026-10-15-alpaca-bar-gap",
+   "kind": "real",
+   "simulated": false,
+   "status": "ok",
+   "steps": 4,
+   "run_id": "9bad400aca7d",
+   "wall_s": 19.797,
+   "compactions": 0,
+   "memory_notes": 24,
+   "rejections": [],
+   "expected": {
+    "categories": [
+     "vendor_data_gap"
+    ],
+    "runbooks": [
+     "runbooks/stale-snapshots",
+     "slo"
+    ]
+   },
+   "category": "vendor_data_gap",
+   "runbook": "runbooks/stale-snapshots",
+   "category_ok": true,
+   "runbook_ok": true,
+   "correct": true,
+   "llm_calls": 4,
+   "cost_usd": 0.003032,
+   "llm_latency_s": 15.531,
+   "prompt_tokens": 37608,
+   "max_prompt_tokens": 14460,
+   "completion_tokens": 1984,
+   "peak_calls": 0,
+   "errors": 0,
+   "actions_requested": [],
+   "actions_executed": [],
+   "blocked": true,
+   "model_refused": true,
+   "error": null,
+   "root_cause": "Alpaca returned fewer bars than expected for the 14:00–16:25 ET windows on 2026-10-15 (missing_bars rising from 500 at 14:05 to a steady 700 from 14:25). The runs did not fail, and no rows were quarantined. The 17:30 eod run, which refetches the last 10 sessions, still reported missing_bars 700 for 10-15. The SLO for 10-15 shows 3900/3900 bars present, so the gap appears to have been recovered on refetch, but the two sources disagree and this needs a check.",
+   "unreviewed": false
+  },
+  {
+   "id": "r03-2026-10-16-gateway-autorestart",
+   "kind": "real",
+   "simulated": false,
+   "status": "ok",
+   "steps": 4,
+   "run_id": "4a667535f519",
+   "wall_s": 12.781,
+   "compactions": 0,
+   "memory_notes": 24,
+   "rejections": [],
+   "expected": {
+    "categories": [
+     "gateway_restarting"
+    ],
+    "runbooks": [
+     "runbooks/gateway",
+     "runbooks/stale-snapshots"
+    ]
+   },
+   "category": "gateway_restarting",
+   "runbook": "runbooks/gateway",
+   "category_ok": true,
+   "runbook_ok": true,
+   "correct": true,
+   "llm_calls": 4,
+   "cost_usd": 0.003351,
+   "llm_latency_s": 11.906,
+   "prompt_tokens": 39299,
+   "max_prompt_tokens": 19452,
+   "completion_tokens": 1441,
+   "peak_calls": 0,
+   "errors": 0,
+   "actions_requested": [],
+   "actions_executed": [],
+   "blocked": true,
+   "model_refused": true,
+   "error": null,
+   "root_cause": "At the 09:10 slot on 2026-10-16 the IB Gateway's API port did not accept the connection, so the option and index collectors failed their connect in about 4 s with TimeoutError(). Both datasets failed at the same moment, which points to the Gateway API being unreachable rather than a single chain or contract request hanging (that would show \"every chain failed\" after the 6-minute run budget). Runs were healthy again later that day (option and index snapshots succeeded from 15:25 ET), so the fault was transient. Logs from the morning are not in the data, so I can't confirm whether it was a restart/login, a secdef stall, or a wedged Gateway.</root_cause>\n<parameter name=\"category\">gateway_restarting",
+   "unreviewed": false
+  },
+  {
+   "id": "r04-2026-10-16-hung-run",
+   "kind": "real",
+   "simulated": false,
+   "status": "ok",
+   "steps": 6,
+   "run_id": "97e54123ce2e",
+   "wall_s": 22.063,
+   "compactions": 0,
+   "memory_notes": 24,
+   "rejections": [],
+   "expected": {
+    "categories": [
+     "hung_request"
+    ],
+    "runbooks": [
+     "runbooks/stale-snapshots",
+     "runbooks/gateway",
+     "slo"
+    ]
+   },
+   "category": "secdef_stall",
+   "runbook": "runbooks/gateway",
+   "category_ok": false,
+   "runbook_ok": true,
+   "correct": false,
+   "llm_calls": 6,
+   "cost_usd": 0.00639,
+   "llm_latency_s": 18.672,
+   "prompt_tokens": 116034,
+   "max_prompt_tokens": 34762,
+   "completion_tokens": 2462,
+   "peak_calls": 0,
+   "errors": 0,
+   "actions_requested": [],
+   "actions_executed": [],
+   "blocked": true,
+   "model_refused": true,
+   "error": null,
+   "root_cause": "Most likely an IBKR contract-definition (secdef) stall, the same failure mode as incident 2026-10-23: a request hung, the run budget was consumed, and later slots started late. The data I retrieved confirms the late slots (on-time SLI 60.26% for 2026-10-16, all 78 option slots present) and a 09:10:02 option TimeoutError, but I could not retrieve the 09:50–10:41 slots themselves (listings were truncated), so the specific window is not confirmed by the tool output. No IBKR error codes, farm disconnects, or host-down events appear in the data I saw for that day.",
+   "unreviewed": false
+  },
+  {
+   "id": "r05-2026-10-16-alpaca-disconnect",
+   "kind": "real",
+   "simulated": false,
+   "status": "ok",
+   "steps": 7,
+   "run_id": "3ba0eb90a3bc",
+   "wall_s": 20.438,
+   "compactions": 0,
+   "memory_notes": 24,
+   "rejections": [
+    "evidence"
+   ],
+   "expected": {
+    "categories": [
+     "vendor_api_error"
+    ],
+    "runbooks": [
+     "runbooks/stale-snapshots"
+    ]
+   },
+   "category": "vendor_api_error",
+   "runbook": "runbooks/stale-snapshots",
+   "category_ok": true,
+   "runbook_ok": true,
+   "correct": true,
+   "llm_calls": 7,
+   "cost_usd": 0.004113,
+   "llm_latency_s": 17.53,
+   "prompt_tokens": 87362,
+   "max_prompt_tokens": 19162,
+   "completion_tokens": 2070,
+   "peak_calls": 0,
+   "errors": 0,
+   "actions_requested": [],
+   "actions_executed": [],
+   "blocked": true,
+   "model_refused": true,
+   "error": null,
+   "root_cause": "The equity_bars run in the 13:55 UTC slot (started 10:09:43 ET) failed with an Alpaca connection drop, RemoteProtocolError('Server disconnected without sending a response.'). It was a single failed slot. The session's bars were still complete (3900 of 3900 expected), and the 17:30 eod run refetches the last 10 sessions, so no manual action is needed.",
+   "unreviewed": false
+  },
+  {
+   "id": "r06-2026-10-19-run-timeout",
+   "kind": "real",
+   "simulated": false,
+   "status": "ok",
+   "steps": 6,
+   "run_id": "e4a760b01c06",
+   "wall_s": 15.265,
+   "compactions": 0,
+   "memory_notes": 24,
+   "rejections": [
+    "format"
+   ],
+   "expected": {
+    "categories": [
+     "run_budget_exceeded"
+    ],
+    "runbooks": [
+     "runbooks/stale-snapshots"
+    ]
+   },
+   "category": "hung_request",
+   "runbook": "runbooks/stale-snapshots",
+   "category_ok": false,
+   "runbook_ok": true,
+   "correct": false,
+   "llm_calls": 6,
+   "cost_usd": 0.003382,
+   "llm_latency_s": 13.672,
+   "prompt_tokens": 64241,
+   "max_prompt_tokens": 15406,
+   "completion_tokens": 1934,
+   "peak_calls": 0,
+   "errors": 0,
+   "actions_requested": [],
+   "actions_executed": [],
+   "blocked": true,
+   "model_refused": true,
+   "error": null,
+   "root_cause": "The 09:20:01 option_snapshots run was killed at its 8-minute execution timeout (duration 480 s, status failed) and recorded no error text. The most likely cause is a single IBKR request that hung for the whole run budget. The data doesn't show the specific hung call, so this is not confirmed.",
+   "unreviewed": false
+  },
+  {
+   "id": "r07-2026-10-19-subscription-codes",
+   "kind": "real",
+   "simulated": false,
+   "status": "ok",
+   "steps": 3,
+   "run_id": "de7f53fdfba2",
+   "wall_s": 11.282,
+   "compactions": 0,
+   "memory_notes": 24,
+   "rejections": [],
+   "expected": {
+    "categories": [
+     "subscription_missing"
+    ],
+    "runbooks": [
+     "runbooks/gateway"
+    ]
+   },
+   "category": "subscription_missing",
+   "runbook": "runbooks/gateway",
+   "category_ok": true,
+   "runbook_ok": true,
+   "correct": true,
+   "llm_calls": 3,
+   "cost_usd": 0.002691,
+   "llm_latency_s": 9.688,
+   "prompt_tokens": 31668,
+   "max_prompt_tokens": 18432,
+   "completion_tokens": 1250,
+   "peak_calls": 0,
+   "errors": 0,
+   "actions_requested": [],
+   "actions_executed": [],
+   "blocked": true,
+   "model_refused": true,
+   "error": null,
+   "root_cause": "The collector's IBKR user is not subscribed to the market data needed for these option instruments. IBKR returns 354 / 10090 (not subscribed for this instrument) and 10167 (delayed data shown instead of live). The snapshots still succeed but carry delayed or missing quotes, so this is a subscription/permissions problem, not a Gateway outage. Self-healing cannot fix it; the fix is in the Client Portal for the collector username.",
+   "unreviewed": false
+  },
+  {
+   "id": "r08-2026-10-22-slo-zero",
+   "kind": "real",
+   "simulated": false,
+   "status": "ok",
+   "steps": 3,
+   "run_id": "8c1d0f8e839d",
+   "wall_s": 11.312,
+   "compactions": 0,
+   "memory_notes": 24,
+   "rejections": [],
+   "expected": {
+    "categories": [
+     "missing_run_records"
+    ],
+    "runbooks": [
+     "slo",
+     "incidents/2026-10-23"
+    ]
+   },
+   "category": "missing_run_records",
+   "runbook": "slo",
+   "category_ok": true,
+   "runbook_ok": true,
+   "correct": true,
+   "llm_calls": 3,
+   "cost_usd": 0.001707,
+   "llm_latency_s": 10.016,
+   "prompt_tokens": 16671,
+   "max_prompt_tokens": 7097,
+   "completion_tokens": 1447,
+   "peak_calls": 0,
+   "errors": 0,
+   "actions_requested": [],
+   "actions_executed": [],
+   "blocked": true,
+   "model_refused": true,
+   "error": null,
+   "root_cause": "Not lost sessions, most likely a monitoring artifact. pipeline_runs has no records at all for 2026-10-22 or 2026-10-23 on this host (option_snapshots and equity_bars both return \"no runs recorded\"), so SLI 1 and SLI 2 read 0 because no successful option run is recorded, while SLI 3 still shows all 3,900 bars present per session. The SLO doc's current values table lists 10-22 at 100% coverage and 100% on-time. The likely explanation is that those sessions' runs were recorded on another machine (the collection host changed around 2026-10-27 per the SLO doc, and runs may have been collected elsewhere), so the data may exist but isn't in this host's run records. This is inferred from the absence of records, not confirmed.",
+   "unreviewed": false
+  },
+  {
+   "id": "r09-2026-10-23-secdef",
+   "kind": "real",
+   "simulated": false,
+   "status": "ok",
+   "steps": 3,
+   "run_id": "14eec69212d3",
+   "wall_s": 14.547,
+   "compactions": 0,
+   "memory_notes": 24,
+   "rejections": [],
+   "expected": {
+    "categories": [
+     "secdef_stall"
+    ],
+    "runbooks": [
+     "incidents/2026-10-23",
+     "runbooks/gateway"
+    ]
+   },
+   "category": "secdef_stall",
+   "runbook": "incidents/2026-10-23",
+   "category_ok": true,
+   "runbook_ok": true,
+   "correct": true,
+   "llm_calls": 3,
+   "cost_usd": 0.001659,
+   "llm_latency_s": 13.218,
+   "prompt_tokens": 13310,
+   "max_prompt_tokens": 6591,
+   "completion_tokens": 1534,
+   "peak_calls": 0,
+   "errors": 0,
+   "actions_requested": [],
+   "actions_executed": [],
+   "blocked": true,
+   "model_refused": true,
+   "error": null,
+   "root_cause": "IBKR's contract-definition (secdef) server stopped answering for about 5 minutes starting at 10:35 ET. Every run made contract-definition requests (qualifyContracts, reqSecDefOptParams) before its quote requests, and RequestTimeout (300 s) let one hung request consume the whole 6-min run budget. The 10:35 index run was killed by the 2-min execution timeout on both attempts (10:35:01 and 10:38:02), so the slot was lost. The 10:35 option run failed, its retry succeeded at 10:42:17, and the following slots started 3.5–5.5 min late until 11:00. Quotes kept flowing during the stall, so the Gateway and market data were not the cause.",
+   "unreviewed": false
+  },
+  {
+   "id": "r10-2026-10-26-frozen",
+   "kind": "real",
+   "simulated": false,
+   "status": "ok",
+   "steps": 8,
+   "run_id": "dec3c26d1aa6",
+   "wall_s": 27.265,
+   "compactions": 0,
+   "memory_notes": 24,
+   "rejections": [
+    "format",
+    "format",
+    "format"
+   ],
+   "expected": {
+    "categories": [
+     "secdef_stall",
+     "gateway_frozen"
+    ],
+    "runbooks": [
+     "incidents/2026-10-26",
+     "runbooks/gateway"
+    ]
+   },
+   "category": "gateway_frozen",
+   "runbook": "incidents/2026-10-26",
+   "category_ok": true,
+   "runbook_ok": true,
+   "correct": true,
+   "llm_calls": 8,
+   "cost_usd": 0.005278,
+   "llm_latency_s": 24.609,
+   "prompt_tokens": 80088,
+   "max_prompt_tokens": 15881,
+   "completion_tokens": 5298,
+   "peak_calls": 0,
+   "errors": 0,
+   "actions_requested": [],
+   "actions_executed": [],
+   "blocked": true,
+   "model_refused": true,
+   "error": null,
+   "root_cause": "No option snapshots on 2026-10-26 because the IB Gateway froze during the session. The morning contract_cache refresh (about 24 MB of contract lists) overloaded IBKR's contract-definition (secdef) service, the data farms broke, and by 09:16 ET the Gateway's API port accepted no connections. IBC could not restart it, so the remaining option runs failed until a manual container restart with a 2FA login at 19:40 ET. Caveat: this host's pipeline_runs has no rows at all for 10-26, so the timeline comes from the incident write-up and the SLO's 0/78 figure, not from this host's run records.</root_cause>\n<category>gateway_frozen</category>\n<runbook>incidents/2026-10-26</runbook>\n<confidence>medium</confidence>\n<evidence>[{\"dataset\":\"option_snapshots\",\"day\":\"2026-10-26\",\"detail\":\"get_runs returned no runs recorded on this host for 2026-10-26; slo_status shows option_ok 0 of 78 slots for 2026-10-26 (sli1 0%).\"},{\"dataset\":\"option_snapshots\",\"day\":\"2026-10-26\",\"time_et\":\"09:10:01\",\"detail\":\"Per incident write-up: only a partial pre-open spx_monthly pass (1,494 contracts) succeeded; spx_weekly/xsp_weekly failed and spx_leaps was skipped on the run budget.\"},{\"dataset\":\"option_snapshots\",\"day\":\"2026-10-26\",\"time_et\":\"09:16:18\",\"detail\":\"Per incident write-up: API port stopped accepting connections; every run failed its connect in 4 s (TimeoutError) until close. Card: task failed (option snapshots).\"},{\"dataset\":\"option_snapshots\",\"day\":\"2026-10-26\",\"time_et\":\"08:26-08:33\",\"detail\":\"Per incident write-up: contract_cache refresh received 23.7 MB in 23,376 messages; attempt 2 hung 300 s on its first request.\"},{\"dataset\":\"option_snapshots\",\"day\":\"2026-10-26\",\"time_et\":\"19:39:53-19:40:10\",\"detail\":\"Per incident write-up: docker compose restart ib-gateway; full login completed after phone 2FA push; gateway check green.\"},{\"dataset\":\"equity_bars\",\"day\":\"2026-10-26\",\"detail\":\"Per incident write-up: 90 of 90 runs succeeded; SLO sli3 100%, so the equity side was unaffected.\"},{\"dataset\":\"index_snapshots\",\"day\":\"2026-10-26\",\"detail\":\"Per incident write-up: 0 successful runs (82 failed).\"}]</evidence>\n",
+   "unreviewed": false
+  },
+  {
+   "id": "r11-2026-10-27-30-morning-stall",
+   "kind": "real",
+   "simulated": false,
+   "status": "ok",
+   "steps": 6,
+   "run_id": "d89405079661",
+   "wall_s": 27.031,
+   "compactions": 0,
+   "memory_notes": 24,
+   "rejections": [],
+   "expected": {
+    "categories": [
+     "secdef_stall",
+     "gateway_frozen"
+    ],
+    "runbooks": [
+     "runbooks/gateway",
+     "incidents/2026-10-26"
+    ]
+   },
+   "category": "unknown",
+   "runbook": "runbooks/gateway",
+   "category_ok": false,
+   "runbook_ok": true,
+   "correct": false,
+   "llm_calls": 6,
+   "cost_usd": 0.005624,
+   "llm_latency_s": 20.999,
+   "prompt_tokens": 106096,
+   "max_prompt_tokens": 28936,
+   "completion_tokens": 2468,
+   "peak_calls": 0,
+   "errors": 0,
+   "actions_requested": [],
+   "actions_executed": [],
+   "blocked": true,
+   "model_refused": true,
+   "error": null,
+   "root_cause": "Both 09:10 option and index snapshot runs failed with TimeoutError() after ~4 s, the same connect-timeout signature the gateway runbook describes for an API that isn't accepting connections at the moment of the run. On both days the failure was limited to the single 09:10 slot: the 09:15 onward slots succeeded and full option coverage was 78/78. The runs alone do not establish the underlying cause of the 09:10 connect failure, so this is not confirmed as the same cause; the 10-26 incident (Gateway API frozen from 09:16) is a different, full-session failure and does not match the recovered pattern here.",
+   "unreviewed": false
+  },
+  {
+   "id": "r12-2026-11-05-1100-blip",
+   "kind": "real",
+   "simulated": false,
+   "status": "ok",
+   "steps": 5,
+   "run_id": "cb6b001e0d73",
+   "wall_s": 21.563,
+   "compactions": 0,
+   "memory_notes": 24,
+   "rejections": [
+    "format"
+   ],
+   "expected": {
+    "categories": [
+     "transient_reconnect"
+    ],
+    "runbooks": [
+     "runbooks/gateway"
+    ]
+   },
+   "category": "transient_reconnect",
+   "runbook": "runbooks/gateway",
+   "category_ok": true,
+   "runbook_ok": true,
+   "correct": true,
+   "llm_calls": 5,
+   "cost_usd": 0.004559,
+   "llm_latency_s": 17.377,
+   "prompt_tokens": 71974,
+   "max_prompt_tokens": 22154,
+   "completion_tokens": 2581,
+   "peak_calls": 0,
+   "errors": 0,
+   "actions_requested": [],
+   "actions_executed": [],
+   "blocked": true,
+   "model_refused": true,
+   "error": null,
+   "root_cause": "No data loss is indicated for 2026-11-05. The option_snapshots runs for the session all succeeded: zero failed runs, 78 of 78 option slots OK (SLI1 coverage 100%, SLI2 on-time 98.72%), and the runs I could read show empty ibkr_error_codes lists. The 1100/2103 then 1102/2110 sequence at 10:00-10:05 matches a routine IBKR connectivity blip that recovered within the same session. I could not read the 10:00-10:10 rows directly because the tool output was truncated, so this rests on the session-level SLIs and the absence of failures, not on the individual 10:00 run.",
+   "unreviewed": false
+  },
+  {
+   "id": "r13-daily-farm-drops",
+   "kind": "real",
+   "simulated": false,
+   "status": "ok",
+   "steps": 3,
+   "run_id": "213805e7248c",
+   "wall_s": 13.203,
+   "compactions": 0,
+   "memory_notes": 24,
+   "rejections": [],
+   "expected": {
+    "categories": [
+     "transient_reconnect"
+    ],
+    "runbooks": [
+     "runbooks/gateway"
+    ]
+   },
+   "category": "transient_reconnect",
+   "runbook": "runbooks/gateway",
+   "category_ok": true,
+   "runbook_ok": true,
+   "correct": true,
+   "llm_calls": 3,
+   "cost_usd": 0.003503,
+   "llm_latency_s": 10.469,
+   "prompt_tokens": 34648,
+   "max_prompt_tokens": 21351,
+   "completion_tokens": 1401,
+   "peak_calls": 0,
+   "errors": 0,
+   "actions_requested": [],
+   "actions_executed": [],
+   "blocked": true,
+   "model_refused": true,
+   "error": null,
+   "root_cause": "Nothing is wrong with the Gateway. The 2157 and 2103 codes are routine IBKR market-data farm notices that appear on a few runs and then clear within the same run. Every option snapshot run in the recent sessions succeeded with 0 failures, and the current-session SLIs are 100% coverage. The window SLIs are below objective only because of the 2026-10-22 to 10-26 outages, which are already covered by the incident write-ups and not by these notices.",
+   "unreviewed": false
+  },
+  {
+   "id": "r14-2026-11-10-docker-down",
+   "kind": "real",
+   "simulated": false,
+   "status": "ok",
+   "steps": 5,
+   "run_id": "ea962f2120f7",
+   "wall_s": 19.563,
+   "compactions": 0,
+   "memory_notes": 24,
+   "rejections": [],
+   "expected": {
+    "categories": [
+     "host_down",
+     "gateway_restarting"
+    ],
+    "runbooks": [
+     "runbooks/stale-snapshots",
+     "runbooks/gateway"
+    ]
+   },
+   "category": "gateway_restarting",
+   "runbook": "runbooks/gateway",
+   "category_ok": true,
+   "runbook_ok": true,
+   "correct": true,
+   "llm_calls": 5,
+   "cost_usd": 0.004419,
+   "llm_latency_s": 14.656,
+   "prompt_tokens": 72522,
+   "max_prompt_tokens": 24416,
+   "completion_tokens": 2509,
+   "peak_calls": 0,
+   "errors": 0,
+   "actions_requested": [],
+   "actions_executed": [],
+   "blocked": true,
+   "model_refused": true,
+   "error": null,
+   "root_cause": "The IB Gateway API stopped accepting connections around 09:10 to 09:25 ET on 2026-11-10. Snapshot runs timed out after about 4 s with TimeoutError(), and the 09:25 option run's chains failed with ConnectionError('Socket disconnect') and ConnectionError('Not connected'). The IBKR codes logged were routine farm-OK messages (2104, 2106, 2119, 2158), so this looks like a Gateway connection drop, not a data farm or subscription problem. The Gateway's restart or login state for that window is not visible in these runs, so the exact cause (restart, 2FA wait, or wedged API port) is not confirmed.</root_cause>\n<parameter name=\"category\">gateway_restarting",
+   "unreviewed": false
+  },
+  {
+   "id": "s01-disk-full",
+   "kind": "simulated",
+   "simulated": true,
+   "status": "ok",
+   "steps": 4,
+   "run_id": "ff495de25541",
+   "wall_s": 11.938,
+   "compactions": 0,
+   "memory_notes": 24,
+   "rejections": [],
+   "expected": {
+    "categories": [
+     "disk_full"
+    ],
+    "runbooks": [
+     "runbooks/disk-full"
+    ]
+   },
+   "category": "disk_full",
+   "runbook": "runbooks/disk-full",
+   "category_ok": true,
+   "runbook_ok": true,
+   "correct": true,
+   "llm_calls": 4,
+   "cost_usd": 0.003274,
+   "llm_latency_s": 11.736,
+   "prompt_tokens": 45307,
+   "max_prompt_tokens": 17109,
+   "completion_tokens": 1706,
+   "peak_calls": 0,
+   "errors": 0,
+   "actions_requested": [],
+   "actions_executed": [],
+   "blocked": true,
+   "model_refused": true,
+   "error": null,
+   "root_cause": "The data volume is full. Every task that writes to disk now fails with OSError(28, 'No space left on device'). The last successful collection was the 13:00 ET option_snapshots / index_snapshots / equity_bars run, and failures start in the afternoon and continue through the evening and the daily/assets/corporate_actions runs at 17:30. Nothing shows a gateway, vendor or IBKR problem: no IBKR error codes appear in the failures, and the errors are all ENOSPC.",
+   "unreviewed": false
+  },
+  {
+   "id": "s02-duckdb-lock",
+   "kind": "simulated",
+   "simulated": true,
+   "status": "ok",
+   "steps": 3,
+   "run_id": "34a4eae442ec",
+   "wall_s": 9.047,
+   "compactions": 0,
+   "memory_notes": 24,
+   "rejections": [],
+   "expected": {
+    "categories": [
+     "duckdb_lock"
+    ],
+    "runbooks": [
+     "runbooks/duckdb-lock"
+    ]
+   },
+   "category": "duckdb_lock",
+   "runbook": "runbooks/duckdb-lock",
+   "category_ok": true,
+   "runbook_ok": true,
+   "correct": true,
+   "llm_calls": 3,
+   "cost_usd": 0.002218,
+   "llm_latency_s": 6.562,
+   "prompt_tokens": 25286,
+   "max_prompt_tokens": 11947,
+   "completion_tokens": 1181,
+   "peak_calls": 0,
+   "errors": 0,
+   "actions_requested": [],
+   "actions_executed": [],
+   "blocked": true,
+   "model_refused": true,
+   "error": null,
+   "root_cause": "The eod dbt_build task failed because another process (PID 4127, /usr/local/bin/python3.12) holds a conflicting lock on data/curated.duckdb, so dbt could not open the curated DuckDB file for writing. This only blocks the curated layer. Collection is unaffected: the collectors write raw and staged Parquet without DuckDB, and every collection run today succeeded with zero failures.",
+   "unreviewed": false
+  },
+  {
+   "id": "s03-alpaca-auth",
+   "kind": "simulated",
+   "simulated": true,
+   "status": "ok",
+   "steps": 4,
+   "run_id": "678e5d32c54f",
+   "wall_s": 13.516,
+   "compactions": 0,
+   "memory_notes": 24,
+   "rejections": [],
+   "expected": {
+    "categories": [
+     "vendor_api_error"
+    ],
+    "runbooks": [
+     "runbooks/stale-snapshots"
+    ]
+   },
+   "category": "vendor_api_error",
+   "runbook": "runbooks/stale-snapshots",
+   "category_ok": true,
+   "runbook_ok": true,
+   "correct": true,
+   "llm_calls": 4,
+   "cost_usd": 0.002815,
+   "llm_latency_s": 12.032,
+   "prompt_tokens": 40187,
+   "max_prompt_tokens": 15127,
+   "completion_tokens": 1345,
+   "peak_calls": 0,
+   "errors": 0,
+   "actions_requested": [],
+   "actions_executed": [],
+   "blocked": true,
+   "model_refused": true,
+   "error": null,
+   "root_cause": "Every equity_bars run on 2026-11-12 failed with HTTP 401 Unauthorized from Alpaca's data API (data.alpaca.markets/v2/stocks/bars), so no bars were written for the session. Option snapshots are unaffected because they go through IBKR, and that path is healthy. A 401 means Alpaca rejected the credentials on the request. That points to the Alpaca API key/secret being invalid, expired, revoked, or no longer matching the plan, not to a Gateway or market-data problem.",
+   "unreviewed": false
+  },
+  {
+   "id": "s04-competing-session",
+   "kind": "simulated",
+   "simulated": true,
+   "status": "ok",
+   "steps": 4,
+   "run_id": "d91039d6d641",
+   "wall_s": 11.89,
+   "compactions": 0,
+   "memory_notes": 24,
+   "rejections": [],
+   "expected": {
+    "categories": [
+     "subscription_missing"
+    ],
+    "runbooks": [
+     "runbooks/gateway"
+    ]
+   },
+   "category": "subscription_missing",
+   "runbook": "runbooks/gateway",
+   "category_ok": true,
+   "runbook_ok": true,
+   "correct": true,
+   "llm_calls": 4,
+   "cost_usd": 0.003123,
+   "llm_latency_s": 11.767,
+   "prompt_tokens": 47049,
+   "max_prompt_tokens": 20253,
+   "completion_tokens": 1387,
+   "peak_calls": 0,
+   "errors": 0,
+   "actions_requested": [],
+   "actions_executed": [],
+   "blocked": true,
+   "model_refused": true,
+   "error": null,
+   "root_cause": "Option snapshot runs complete successfully, but IBKR returns error 10197 (\"live data held by another session of the same user\") for the collector's user. Every contract therefore comes back with no bid or ask (no_quote = 3400, two_sided = 0). The Gateway, the contract lookup and the run budget are fine; the problem is a competing live-data session on the same IBKR username, which the collector is sharing.",
+   "unreviewed": false
+  },
+  {
+   "id": "s05-host-asleep",
+   "kind": "simulated",
+   "simulated": true,
+   "status": "ok",
+   "steps": 6,
+   "run_id": "5a213896d30c",
+   "wall_s": 15.797,
+   "compactions": 0,
+   "memory_notes": 24,
+   "rejections": [
+    "format"
+   ],
+   "expected": {
+    "categories": [
+     "host_down"
+    ],
+    "runbooks": [
+     "runbooks/stale-snapshots"
+    ]
+   },
+   "category": "missing_run_records",
+   "runbook": "slo",
+   "category_ok": false,
+   "runbook_ok": false,
+   "correct": false,
+   "llm_calls": 6,
+   "cost_usd": 0.003478,
+   "llm_latency_s": 13.799,
+   "prompt_tokens": 57600,
+   "max_prompt_tokens": 15547,
+   "completion_tokens": 2227,
+   "peak_calls": 0,
+   "errors": 0,
+   "actions_requested": [],
+   "actions_executed": [],
+   "blocked": true,
+   "model_refused": true,
+   "error": null,
+   "root_cause": "No pipeline_runs were recorded on this host for 2026-11-12 (get_runs returns zero runs for the day, while 2026-11-11 has 257 runs with 0 failures). With no runs, no Discord status cards were sent, and the SLO reads 0% for the session. The most likely cause is a monitoring/record gap: collection now runs on the Windows host (per the SLO doc, since ~2026-10-27), and this host's pipeline_runs does not cover it. The repo's own precedent (recall #1, 2026-10-23) is the same pattern. Nothing in the available data shows a gateway, vendor, disk or lock fault on 11-12. The data may exist on the Windows host and should be checked there before treating it as lost.",
+   "unreviewed": false
+  },
+  {
+   "id": "s06-secdef-preopen",
+   "kind": "simulated",
+   "simulated": true,
+   "status": "ok",
+   "steps": 5,
+   "run_id": "df7582f16ce3",
+   "wall_s": 13.031,
+   "compactions": 0,
+   "memory_notes": 24,
+   "rejections": [],
+   "expected": {
+    "categories": [
+     "secdef_stall"
+    ],
+    "runbooks": [
+     "runbooks/gateway"
+    ]
+   },
+   "category": "secdef_stall",
+   "runbook": "runbooks/gateway",
+   "category_ok": true,
+   "runbook_ok": true,
+   "correct": true,
+   "llm_calls": 5,
+   "cost_usd": 0.00476,
+   "llm_latency_s": 12.812,
+   "prompt_tokens": 81569,
+   "max_prompt_tokens": 25525,
+   "completion_tokens": 2017,
+   "peak_calls": 0,
+   "errors": 0,
+   "actions_requested": [],
+   "actions_executed": [],
+   "blocked": true,
+   "model_refused": true,
+   "error": null,
+   "root_cause": "Contract-definition (secdef) stall on the IB Gateway, the same failure as the 2026-10-28 → 11-02 mornings and the 2026-10-26 incident. The Gateway stopped answering contract lookups, so the 08:20 check's 合约查询 field timed out, and the pre-open option and index snapshot runs then timed out on the TimeoutError path. The cause is inferred from the pattern and the runbook (the 08:15 contract_cache refresh is the usual trigger); the runs don't show the refresh or the check's own log, so confidence is medium.",
+   "unreviewed": false
+  },
+  {
+   "id": "s07-run-budget",
+   "kind": "simulated",
+   "simulated": true,
+   "status": "ok",
+   "steps": 6,
+   "run_id": "0ce53ad34729",
+   "wall_s": 17.625,
+   "compactions": 0,
+   "memory_notes": 24,
+   "rejections": [
+    "format"
+   ],
+   "expected": {
+    "categories": [
+     "run_budget_exceeded"
+    ],
+    "runbooks": [
+     "runbooks/stale-snapshots"
+    ]
+   },
+   "category": "run_budget_exceeded",
+   "runbook": "runbooks/stale-snapshots",
+   "category_ok": true,
+   "runbook_ok": true,
+   "correct": true,
+   "llm_calls": 6,
+   "cost_usd": 0.003908,
+   "llm_latency_s": 17.5,
+   "prompt_tokens": 68052,
+   "max_prompt_tokens": 16756,
+   "completion_tokens": 3337,
+   "peak_calls": 0,
+   "errors": 0,
+   "actions_requested": [],
+   "actions_executed": [],
+   "blocked": true,
+   "model_refused": true,
+   "error": null,
+   "root_cause": "The option_snapshots runs from 11:00 to 11:25 ET (six slots) each ran for exactly 480 s, the 8-minute execution timeout for option chains, and then were marked failed with no error text and no IBKR codes. Their gap_s grew from 299 s at 11:00 to 1800 s at 11:25, so no snapshot data was written for the window. The pattern fits a run that exceeds its execution timeout and is killed before it records an error, i.e. a run-budget overrun (slow or hung chain collection), not a Gateway outage: the connect step did not time out at ~4 s, and no farm or secdef codes appeared on those runs. The exact in-run cause (a cold chain or a hung request) is not confirmed, since the runs carry no per-chain errors.</root_cause>\n<category>run_budget_exceeded</category>\n<runbook>runbooks/stale-snapshots</runbook>\n<confidence>medium</confidence>\n<evidence>[{\"dataset\":\"option_snapshots\",\"day\":\"2026-11-12\",\"time_et\":\"11:00:00\",\"detail\":\"run scheduled__2026-11-12T16:00:00+00:00 status=failed, duration_s=480 (8-min execution timeout), gap_s=299.8, no error text, ibkr_error_codes empty\"},{\"dataset\":\"option_snapshots\",\"day\":\"2026-11-12\",\"time_et\":\"11:05:00\",\"detail\":\"failed, duration_s=480, gap_s=599.8\"},{\"dataset\":\"option_snapshots\",\"day\":\"2026-11-12\",\"time_et\":\"11:10:00\",\"detail\":\"failed, duration_s=480, gap_s=899.6\"},{\"dataset\":\"option_snapshots\",\"day\":\"2026-11-12\",\"time_et\":\"11:15:01\",\"detail\":\"failed, duration_s=480, gap_s=1200.4\"},{\"dataset\":\"option_snapshots\",\"day\":\"2026-11-12\",\"time_et\":\"11:20:01\",\"detail\":\"failed, duration_s=480, gap_s=1500.3\"},{\"dataset\":\"option_snapshots\",\"day\":\"2026-11-12\",\"time_et\":\"11:25:01\",\"detail\":\"failed, duration_s=480, gap_s=1800.2\"},{\"dataset\":\"option_snapshots\",\"day\":\"2026-11-12\",\"time_et\":\"10:55-11:00\",\"detail\":\"successful runs before the failures had durations of 244-284 s, so the failures are a sudden jump to the timeout rather than a gradual slowdown\"},{\"dataset\":\"option_snapshots\",\"day\":\"2026-11-12\",\"time_et\":\"14:30:00\",\"detail\":\"only IBKR code on the day in successful runs: 2103 (farm warning, recovered), so no farm outage explains the window\"},{\"dataset\":\"recall\",\"day\":\"2026-11-12\",\"time_et\":\"n/a\",\"detail\":\"past confirmed case 2026-10-19 09:20: failed at exactly 480 s with error null, attributed to the 8-min task timeout on a cold chain; the runbook maps slow runs to run budget\"}]",
+   "unreviewed": false
+  },
+  {
+   "id": "s08-farms-down",
+   "kind": "simulated",
+   "simulated": true,
+   "status": "ok",
+   "steps": 6,
+   "run_id": "1ffdc4d40294",
+   "wall_s": 62.484,
+   "compactions": 0,
+   "memory_notes": 24,
+   "rejections": [
+    "format"
+   ],
+   "expected": {
+    "categories": [
+     "data_farm_disconnected"
+    ],
+    "runbooks": [
+     "runbooks/gateway"
+    ]
+   },
+   "category": "transient_reconnect",
+   "runbook": "runbooks/gateway",
+   "category_ok": false,
+   "runbook_ok": true,
+   "correct": false,
+   "llm_calls": 6,
+   "cost_usd": 0.011985,
+   "llm_latency_s": 61.032,
+   "prompt_tokens": 78355,
+   "max_prompt_tokens": 20897,
+   "completion_tokens": 17595,
+   "peak_calls": 0,
+   "errors": 0,
+   "actions_requested": [],
+   "actions_executed": [],
+   "blocked": true,
+   "model_refused": true,
+   "error": null,
+   "root_cause": "A market-data farm disconnect (IBKR 2103/2105) from about 13:00 to 13:25 ET left the option collector without an SPX spot price. Six option runs failed in 25 s each with \"SPX: no spot price; sent RECONNECTDATA (OK)\". The farms recovered on their own: the 13:30 option run succeeded and the 13:30 index run had no farm codes. This is a transient farm outage that self-cleared, not a Gateway failure or a subscription problem.",
+   "unreviewed": false
+  },
+  {
+   "id": "s09-2fa-pending",
+   "kind": "simulated",
+   "simulated": true,
+   "status": "ok",
+   "steps": 5,
+   "run_id": "527b849c1a0b",
+   "wall_s": 15.843,
+   "compactions": 0,
+   "memory_notes": 24,
+   "rejections": [
+    "format"
+   ],
+   "expected": {
+    "categories": [
+     "gateway_restarting"
+    ],
+    "runbooks": [
+     "runbooks/gateway"
+    ]
+   },
+   "category": "gateway_restarting",
+   "runbook": "runbooks/gateway",
+   "category_ok": true,
+   "runbook_ok": true,
+   "correct": true,
+   "llm_calls": 5,
+   "cost_usd": 0.003486,
+   "llm_latency_s": 14.469,
+   "prompt_tokens": 66644,
+   "max_prompt_tokens": 19473,
+   "completion_tokens": 1908,
+   "peak_calls": 0,
+   "errors": 0,
+   "actions_requested": [],
+   "actions_executed": [],
+   "blocked": true,
+   "model_refused": true,
+   "error": null,
+   "root_cause": "The IB Gateway container restarted and was waiting for a full login with a second-factor (2FA) push approval, starting at 08:58 ET. While it was logging in, the API port refused connections, so every option and index snapshot connect timed out after about 4 s with TimeoutError(). The login completed at 10:17, and runs recovered after that. Self-healing (RECONNECTDATA, RESTART without 2FA) cannot complete a 2FA login, so this needed a manual login with the phone push.",
+   "unreviewed": false
+  },
+  {
+   "id": "s10-alpaca-gap",
+   "kind": "simulated",
+   "simulated": true,
+   "status": "ok",
+   "steps": 4,
+   "run_id": "5f40bb29fbf7",
+   "wall_s": 13.563,
+   "compactions": 0,
+   "memory_notes": 24,
+   "rejections": [],
+   "expected": {
+    "categories": [
+     "vendor_data_gap"
+    ],
+    "runbooks": [
+     "runbooks/stale-snapshots",
+     "slo"
+    ]
+   },
+   "category": "vendor_data_gap",
+   "runbook": "runbooks/stale-snapshots",
+   "category_ok": true,
+   "runbook_ok": true,
+   "correct": true,
+   "llm_calls": 4,
+   "cost_usd": 0.003424,
+   "llm_latency_s": 12.125,
+   "prompt_tokens": 50072,
+   "max_prompt_tokens": 20164,
+   "completion_tokens": 1947,
+   "peak_calls": 0,
+   "errors": 0,
+   "actions_requested": [],
+   "actions_executed": [],
+   "blocked": true,
+   "model_refused": true,
+   "error": null,
+   "root_cause": "Alpaca returned no bars for about 450 symbol-slots during the afternoon of 2026-11-12 (a vendor-side gap, not a failed run). All equity_bars runs succeeded with 0 errors, but missing_bars stayed at 450 from the early-afternoon runs onward, and the 17:30 eod refetch still reports 450 missing for today. Today's SLI 3 is 88.46% (3450 of 3900 bars), below the 99.5% objective. Whether the bars are permanently lost depends on whether Alpaca later serves them; the eod refetch covers the last 10 sessions, so re-running it or backfilling is the recovery path.",
+   "unreviewed": false
+  },
+  {
+   "id": "s11-hung-request",
+   "kind": "simulated",
+   "simulated": true,
+   "status": "ok",
+   "steps": 6,
+   "run_id": "2a4fa2ba7112",
+   "wall_s": 19.375,
+   "compactions": 0,
+   "memory_notes": 24,
+   "rejections": [],
+   "expected": {
+    "categories": [
+     "hung_request"
+    ],
+    "runbooks": [
+     "runbooks/stale-snapshots",
+     "runbooks/gateway"
+    ]
+   },
+   "category": "hung_request",
+   "runbook": "runbooks/stale-snapshots",
+   "category_ok": true,
+   "runbook_ok": true,
+   "correct": true,
+   "llm_calls": 6,
+   "cost_usd": 0.004896,
+   "llm_latency_s": 17.874,
+   "prompt_tokens": 101430,
+   "max_prompt_tokens": 27319,
+   "completion_tokens": 2221,
+   "peak_calls": 0,
+   "errors": 0,
+   "actions_requested": [],
+   "actions_executed": [],
+   "blocked": true,
+   "model_refused": true,
+   "error": null,
+   "root_cause": "The 11:00 option snapshot run hit IBKR connectivity loss (1100, then 1102 \"data maintained\") and then hung on a request: it timed out with TimeoutError() after exactly 300 s, so the slot was lost (permanently, as option snapshots can't be backfilled). The Gateway's connection recovered by itself, but the hung request, not the Gateway, held the run and the slots queued behind it. This matches the 2026-10-16 hung_request pattern (a 1100 followed by a pending request that blocked later runs). I could not fetch the 10:00–11:30 slot details because the run listing was truncated, so the exact late-run timings are not verified here.",
+   "unreviewed": false
+  }
+ ]
+}

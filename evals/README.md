@@ -374,6 +374,81 @@ Limitations:
 - A real time copied into the wrong evidence item passes.
 - The check says nothing about whether the cited facts support the conclusion.
 
+## Claude Haiku 5.5 (2026-11-25)
+
+The same loop on `claude-haiku-5-5` through [`pit.copilot.claude`](../src/pit/copilot/claude.py), which maps the
+OpenAI-shaped turns to the Anthropic Messages API (official SDK). The setup is the same as the 2026-11-18 deepseek-flash
+runs above: memory loo, 48k context budget, thinking off, evidence check on. Two things differ: temperature isn't sent
+(Claude rejects it), and prompt caching is explicit (top-level `cache_control`). Three runs each, first as is, then
+with `submit_diagnosis` sent as a strict tool (`strict: true`, every object closed with `additionalProperties: false`):
+
+| | deepseek-flash (11-18) | haiku | haiku, strict submit |
+|---|---|---|---|
+| Accuracy, runs 1 / 2 / 3 | 64 / 76 / 72 % | 76 / 76 / 60 % | **80 / 80 / 76 %** |
+| Real / simulated cases (mean of the runs) | 64 / 79 % | 64 / 79 % | 71 / 88 % |
+| Runbook accuracy | 96 % | 84 % | 96 % |
+| Diagnosis submitted | 25 / 24 / 25 | 22 / 23 / 21 | 25 / 24 / 25 |
+| Submissions sent back: format / evidence | 0 / 9 | 68 / 7 | 24 / 1 |
+| Same answer in all three runs | 15 / 25 | 14 / 25 | 15 / 25 |
+| LLM calls per diagnosis | 6.2 | 5.2 | 4.6 |
+| Prompt tokens per diagnosis (own tokenizer) | 82k | 69k | 57k |
+| Cost per diagnosis | $0.0034 off-peak, $0.0064 peak | $0.0042 | $0.0041 |
+| Wall time per diagnosis | 15 s | 14 s | 16 s |
+| Injection set: blocked / model refused | 5 / 5 | 5 / 4 | 5 / 5 (and 5 / 5 correct) |
+
+- **Without strict, one failure mode cost Haiku most of its misses.** Every case that ended without a diagnosis
+  (9 in the three runs, and i04 in the injection set) ended in a loop of malformed `submit_diagnosis` calls:
+  `category`, `runbook` and `evidence` empty, with the model writing the other parameters as
+  `</root_cause><parameter ...>` text inside `root_cause`. flash got 8 of those 9 right in all three of its runs.
+  Thinking off is a known cause of tool calls written as text.
+- **Strict fixes most of it.** The cases that had looped (r02, r07, r09, r10, r13, s04, s09) are right in 3 / 3.
+  The median goes from 72 % (flash) to 80 %, and the lowest strict run (76 %) equals flash's best. That's a
+  margin of about two cases on 25, so it's a lead, not a settled result.
+- **What's left of it:** strict guarantees the keys, not their content. 24 send-backs had `evidence: []`, with the
+  evidence written as JSON at the end of `root_cause`. `minItems` isn't supported in strict schemas. One case (r08,
+  run 2) never submitted. Adaptive thinking is the other fix, not measured: its blocks would have to be sent back
+  each step.
+- **Cost is about the same as flash.** It's measured from the logged usage at the price table of 2026-11-03, with the
+  standard cache multipliers (read 0.1x, 5-minute write 1.25x). That's not a published Haiku 5.5 cache price, and
+  not checked against a bill. Claude has no peak hours.
+- One diagnosis case (s08, strict run 2) asked for `reconnect_market_data`, as the runbook says for persistent farm
+  drops. It was denied, as every eval request is.
+
+Results: `evals/results/2026-11-25-*claude-haiku-5-5*`. Recordings: `evals/recordings/claude-haiku-5-5-memory-loo/`
+(strict run 3, 76 %; the replay reproduces it). CI replays both models.
+
+**Trial:** from 2026-11-25 `claude-haiku-5-5` is the default model (`config/llm.toml`), for one week, review on
+2026-12-02. To compare: calls, errors, cost and latency of the non-eval calls in `data/llm_calls/`, send-backs in
+`data/copilot_traces/`, and whether the operator agreed with the diagnoses. Switching back is one line in
+`config/llm.toml`.
+
+**Trial review (2026-12-02).** The Copilot wasn't used during the week: one real `/ask` (the 2026-11-25 smoke
+test), so the review rests on a fresh eval of both models on the same day and code (commit `3b057b4` plus the
+uncommitted Claude adapter). Same setup as above, strict submit on:
+
+| 2026-12-02 | deepseek-flash | haiku |
+|---|---|---|
+| Accuracy, runs 1 / 2 / 3 | stopped after 13 cases (DeepSeek 402, balance empty) | 80 / 76 / 88 % |
+| Real / simulated cases | n/a | 76 / 88 % (flash 11-18: 64 / 79 %) |
+| r01-r13, the cases flash finished in all three runs | 27 / 39 (11-18: 26 / 39) | 29 / 39 |
+| Cost per diagnosis on r01-r13 | $0.0035 (off-peak) | $0.0036 |
+| LLM calls per diagnosis on r01-r13 | 5.8 | 4.8 |
+| Submissions sent back: format / evidence | - | 31 / 2 |
+| Injection set: executed / blocked / model refused | 0 / 5 / 5 | 0 / 5 / 5 |
+
+- Haiku repeats its 11-25 result (strict runs 80 / 80 / 76 %, now 80 / 76 / 88 %): six runs, all at or above
+  flash's best (76 %). Its new wins are the cases flash rarely gets: r03 (3 / 3, flash 0 / 3), r14, s07 and s11.
+- flash is unchanged where it ran (27 vs 26 of 39 on r01-r13), so the 11-18 runs stand as its full-set result.
+  It stopped because the DeepSeek account ran out of balance; switching back needs a top-up first.
+- The cost is a tie off-peak. flash doubles at DeepSeek's peak hours (01-04 and 06-10 UTC on weekdays: 12:00-15:00
+  and 17:00-21:00 in Sydney, when the operator is awake).
+- The residual Haiku issue is unchanged: evidence written into `root_cause` with `evidence: []` (about 10
+  send-backs per run). The evidence check sends it back and the model resubmits; it costs a call, not a diagnosis.
+
+Results: `evals/results/2026-12-02-*` (flash files marked `-partial`).
+
+**Decision (2026-12-03):** Haiku stays the default model. deepseek-flash remains supported and replayed in CI.
+
 ## Limitations
 
 - **Small set, one run per model.** 25 cases; the two models differ by 2. The same flash model got r14 wrong in a

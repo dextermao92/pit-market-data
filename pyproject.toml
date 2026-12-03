@@ -15,6 +15,7 @@ api = [
     "uvicorn==0.54.0",
 ]
 copilot = [
+    "anthropic==2.14.0",
     "fastembed==0.9.1",
     "mcp==2.3.0",
     "openai==3.48.0",

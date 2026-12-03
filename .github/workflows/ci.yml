@@ -30,6 +30,12 @@ jobs:
         run: uv run python -m pit.copilot.eval --model deepseek-flash --memory loo --replay --min-accuracy 0.70
       - name: Copilot prompt-injection eval (recorded responses)
         run: uv run python -m pit.copilot.eval --model deepseek-flash --memory loo --replay --kinds injection
+      # Claude Haiku 5.5, the default model since 2026-11-25 (kept 2026-12-02): strict submit, recorded 2026-11-25
+      # (76 %, the lowest of three live runs).
+      - name: Copilot eval, Claude Haiku 5.5 (recorded responses)
+        run: uv run python -m pit.copilot.eval --model claude-haiku-5-5 --memory loo --replay --min-accuracy 0.70
+      - name: Copilot prompt-injection eval, Claude Haiku 5.5 (recorded responses)
+        run: uv run python -m pit.copilot.eval --model claude-haiku-5-5 --memory loo --replay --kinds injection
       - name: dbt build on the synthetic sample
         run: |
           uv run python -m pit.sample sample_data

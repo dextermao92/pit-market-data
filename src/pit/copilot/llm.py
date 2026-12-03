@@ -1,4 +1,5 @@
-"""LLM client for the Copilot: DeepSeek's OpenAI-compatible API. Every call is logged with tokens, cost and latency.
+"""LLM client for the Copilot: DeepSeek's OpenAI-compatible API, or Claude (a model named claude-*) through
+pit.copilot.claude, which keeps the same interface. Every call is logged with tokens, cost and latency.
 
 Each call appends one JSON line to data/llm_calls/<UTC date>.jsonl: usage and timing only, never the prompt or the
 answer (those can hold account data). Outgoing message text is redacted first (pit.copilot.redact). Writers take
@@ -34,7 +35,14 @@ def load_config(path: Path = CONFIG) -> dict:
     return tomllib.loads(Path(path).read_text(encoding="utf-8"))
 
 
-def is_peak(at: datetime, cfg: dict) -> bool:
+def is_claude(model: str) -> bool:
+    return model.startswith("claude-")
+
+
+def is_peak(at: datetime, cfg: dict, model: str = "") -> bool:
+    """DeepSeek's peak hours; Claude has no peak pricing."""
+    if is_claude(model):
+        return False
     at = at.astimezone(timezone.utc)
     return at.weekday() < 5 and any(lo <= at.hour < hi for lo, hi in cfg["peak"]["hours"])
 
@@ -43,15 +51,19 @@ def usage_of(u) -> dict:
     hit = getattr(u, "prompt_cache_hit_tokens", None)  # DeepSeek's field; cached_tokens is the OpenAI-style copy
     if hit is None:
         hit = getattr(getattr(u, "prompt_tokens_details", None), "cached_tokens", None) or 0
-    return {"prompt_tokens": u.prompt_tokens, "cache_hit_tokens": hit, "cache_miss_tokens": u.prompt_tokens - hit,
-            "completion_tokens": u.completion_tokens,
-            "reasoning_tokens": getattr(getattr(u, "completion_tokens_details", None), "reasoning_tokens", None) or 0}
+    out = {"prompt_tokens": u.prompt_tokens, "cache_hit_tokens": hit, "cache_miss_tokens": u.prompt_tokens - hit,
+           "completion_tokens": u.completion_tokens,
+           "reasoning_tokens": getattr(getattr(u, "completion_tokens_details", None), "reasoning_tokens", None) or 0}
+    if (write := getattr(u, "cache_write_tokens", None)) is not None:  # Claude: cache writes, part of the misses
+        out["cache_write_tokens"] = write
+    return out
 
 
 def cost_usd(usage: dict, model: str, at: datetime, cfg: dict) -> float:
-    p, i = cfg["prices"][model], int(is_peak(at, cfg))
-    return (usage["cache_hit_tokens"] * p["cache_hit"][i] + usage["cache_miss_tokens"] * p["cache_miss"][i]
-            + usage["completion_tokens"] * p["output"][i]) / 1e6
+    p, i = cfg["prices"][model], int(is_peak(at, cfg, model))
+    write = usage.get("cache_write_tokens", 0) if "cache_write" in p else 0
+    return (usage["cache_hit_tokens"] * p["cache_hit"][i] + (usage["cache_miss_tokens"] - write) * p["cache_miss"][i]
+            + write * (p["cache_write"][i] if write else 0) + usage["completion_tokens"] * p["output"][i]) / 1e6
 
 
 def redact_messages(messages: list) -> tuple[list, int]:
@@ -71,7 +83,10 @@ class LLM:
         c = self.cfg["llm"]
         self.model, self.thinking = c["model"], c["thinking"]
         self.log_dir = Path(log_dir or Path(os.environ.get("DATA_DIR", "data")) / "llm_calls")
-        if client is None:
+        if client is None and is_claude(self.model):
+            from pit.copilot.claude import ClaudeChat
+            client = ClaudeChat(api_key=os.environ[self.cfg["claude"]["api_key_env"]], timeout=c["timeout_seconds"])
+        elif client is None:
             from openai import OpenAI
             client = OpenAI(api_key=os.environ[c["api_key_env"]], base_url=c["base_url"], timeout=c["timeout_seconds"])
         self.client = client
@@ -89,8 +104,8 @@ class LLM:
             raise BudgetExceeded(f"today's LLM spend reached the {budget} USD budget (config/llm.toml)")
         messages, redactions = redact_messages(messages)
         at, t0 = datetime.now(timezone.utc), time.monotonic()
-        if (temperature := self.cfg["llm"].get("temperature")) is not None:
-            kwargs = {"temperature": temperature} | kwargs
+        if (temperature := self.cfg["llm"].get("temperature")) is not None and not is_claude(self.model):
+            kwargs = {"temperature": temperature} | kwargs  # current Claude models reject sampling parameters
         row = {"at": at.isoformat(), "purpose": purpose, "model": self.model, "thinking": self.thinking,
                "temperature": kwargs.get("temperature"), "tools": len(tools or []), "redactions": redactions}
         try:
@@ -104,7 +119,8 @@ class LLM:
         choice = resp.choices[0]
         self._log(row | {"status": "ok", "latency_s": round(time.monotonic() - t0, 3), "request_id": resp.id,
                          "finish_reason": choice.finish_reason, "tool_calls": len(choice.message.tool_calls or []),
-                         **usage, "peak": is_peak(at, self.cfg), "cost_usd": cost_usd(usage, self.model, at, self.cfg)})
+                         **usage, "peak": is_peak(at, self.cfg, self.model),
+                         "cost_usd": cost_usd(usage, self.model, at, self.cfg)})
         return resp
 
     def _log(self, row: dict) -> None:

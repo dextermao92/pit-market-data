@@ -90,6 +90,7 @@ services:
       dockerfile: Dockerfile.api
     environment:
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      PIT_CLAUDE_API_TOKEN: ${PIT_CLAUDE_API_TOKEN:-}  # for claude-* models (config/llm.toml)
       PIT_API_TOKEN: ${PIT_API_TOKEN:-}
       PIT_COPILOT_NO_ACTIONS: "1"
       DATA_DIR: /app/data

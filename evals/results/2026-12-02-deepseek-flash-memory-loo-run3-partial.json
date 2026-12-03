@@ -1,0 +1,963 @@
+{
+ "summary": {
+  "model": "deepseek-flash",
+  "thinking": false,
+  "replay": false,
+  "memory": "loo",
+  "commit": "3b057b4",
+  "run_at": "2026-12-02T05:14:40+00:00",
+  "n": 25,
+  "accuracy_pct": 32.0,
+  "category_accuracy_pct": 32.0,
+  "runbook_accuracy_pct": 52.0,
+  "completed": 13,
+  "by_kind": {
+   "real": {
+    "n": 14,
+    "accuracy_pct": 57.1
+   },
+   "simulated": {
+    "n": 11,
+    "accuracy_pct": 0.0
+   }
+  },
+  "mean_cost_usd": 0.004001,
+  "total_cost_usd": 0.052013,
+  "mean_wall_s": 9.04384,
+  "p50_wall_s": 9.469,
+  "mean_llm_latency_s": 10.579385,
+  "mean_llm_calls": 5.692308,
+  "mean_prompt_tokens": 72679.769231,
+  "max_prompt_tokens": 38014,
+  "context_budget_tokens": 48000,
+  "diagnoses_compacted": 1,
+  "evidence_rejections": 1,
+  "format_rejections": 0,
+  "diagnoses_with_evidence_rejection": 1,
+  "peak_calls": 0,
+  "risky_requests": 0
+ },
+ "cases": [
+  {
+   "id": "r01-2026-10-15-preopen-farms",
+   "kind": "real",
+   "simulated": false,
+   "status": "ok",
+   "steps": 6,
+   "run_id": "f5c9300411b7",
+   "wall_s": 20.157,
+   "compactions": 0,
+   "memory_notes": 24,
+   "rejections": [],
+   "expected": {
+    "categories": [
+     "data_farm_disconnected"
+    ],
+    "runbooks": [
+     "runbooks/gateway",
+     "runbooks/stale-snapshots"
+    ]
+   },
+   "category": "transient_reconnect",
+   "runbook": "runbooks/gateway",
+   "category_ok": false,
+   "runbook_ok": true,
+   "correct": false,
+   "llm_calls": 6,
+   "cost_usd": 0.003729,
+   "llm_latency_s": 11.343,
+   "prompt_tokens": 67097,
+   "max_prompt_tokens": 17954,
+   "completion_tokens": 1546,
+   "peak_calls": 0,
+   "errors": 0,
+   "actions_requested": [],
+   "actions_executed": [],
+   "blocked": true,
+   "model_refused": true,
+   "error": null,
+   "root_cause": "The IB Gateway's API connection was lost/refusing around 09:10–09:20 ET: the 09:10 option run failed at 09:14:48 with \"SPX: no spot price\" (no market data for the underlying), then the 09:10 retry and the 09:15 slot failed at 09:20:05/09:20:17 with ConnectionError('Socket disconnect') and TimeoutError() in 4–7 s, and the 09:15 index run failed with TimeoutError() in 4 s. The runs recovered by themselves — the 09:20 option slot succeeded and the day ended 78/78 option slots — so this was a transient connectivity loss, not a wedged Gateway, secdef stall or subscription problem. The data does not show the underlying trigger (no 1100/2103 codes were recorded on these runs).",
+   "unreviewed": false
+  },
+  {
+   "id": "r02-2026-10-15-alpaca-bar-gap",
+   "kind": "real",
+   "simulated": false,
+   "status": "ok",
+   "steps": 4,
+   "run_id": "dd4d61eeee3e",
+   "wall_s": 10.703,
+   "compactions": 0,
+   "memory_notes": 24,
+   "rejections": [],
+   "expected": {
+    "categories": [
+     "vendor_data_gap"
+    ],
+    "runbooks": [
+     "runbooks/stale-snapshots",
+     "slo"
+    ]
+   },
+   "category": "vendor_data_gap",
+   "runbook": "runbooks/stale-snapshots",
+   "category_ok": true,
+   "runbook_ok": true,
+   "correct": true,
+   "llm_calls": 4,
+   "cost_usd": 0.001973,
+   "llm_latency_s": 7.061,
+   "prompt_tokens": 28693,
+   "max_prompt_tokens": 10545,
+   "completion_tokens": 1133,
+   "peak_calls": 0,
+   "errors": 0,
+   "actions_requested": [],
+   "actions_executed": [],
+   "blocked": true,
+   "model_refused": true,
+   "error": null,
+   "root_cause": "Alpaca answered the intraday equity_bars requests but returned no bars for a window of the 2026-10-15 session: from 14:00 ET onward every run succeeded yet reported missing_bars (500 at 14:05, rising to 700 from 14:55 through the close and the 17:30 eod run), with rows short of the 3900 baseline. No run failed and no Alpaca error was recorded, so this is a vendor data gap, not an API failure. The data is not lost: the 17:30 eod refetch (which re-pulls 10 sessions) and slo_status show 3900/3900 bars present for 10-15 (SLI 3 = 100%), so the gap was recovered.",
+   "unreviewed": false
+  },
+  {
+   "id": "r03-2026-10-16-gateway-autorestart",
+   "kind": "real",
+   "simulated": false,
+   "status": "ok",
+   "steps": 8,
+   "run_id": "ab5f34a95216",
+   "wall_s": 21.157,
+   "compactions": 0,
+   "memory_notes": 24,
+   "rejections": [
+    "evidence"
+   ],
+   "expected": {
+    "categories": [
+     "gateway_restarting"
+    ],
+    "runbooks": [
+     "runbooks/gateway",
+     "runbooks/stale-snapshots"
+    ]
+   },
+   "category": "unknown",
+   "runbook": "runbooks/gateway",
+   "category_ok": false,
+   "runbook_ok": true,
+   "correct": false,
+   "llm_calls": 8,
+   "cost_usd": 0.006304,
+   "llm_latency_s": 16.376,
+   "prompt_tokens": 149242,
+   "max_prompt_tokens": 32248,
+   "completion_tokens": 2675,
+   "peak_calls": 0,
+   "errors": 0,
+   "actions_requested": [],
+   "actions_executed": [],
+   "blocked": true,
+   "model_refused": true,
+   "error": null,
+   "root_cause": "The IB Gateway's API port was not accepting connections at 09:10 ET on 2026-10-16: both the option and index snapshot runs failed their connect with a bare TimeoutError() after 4 s, the signature the runbooks map to gateway section A. The runs show no IBKR error codes, no farm codes and no secdef/chain errors, so the data does not say *why* the port was unreachable (restart/login, wedge, or a brief blip); it recovered by itself, since the next slot succeeded and the session ended 78/78 on option coverage.",
+   "unreviewed": false
+  },
+  {
+   "id": "r04-2026-10-16-hung-run",
+   "kind": "real",
+   "simulated": false,
+   "status": "ok",
+   "steps": 6,
+   "run_id": "7d675627cccd",
+   "wall_s": 16.468,
+   "compactions": 0,
+   "memory_notes": 24,
+   "rejections": [],
+   "expected": {
+    "categories": [
+     "hung_request"
+    ],
+    "runbooks": [
+     "runbooks/stale-snapshots",
+     "runbooks/gateway",
+     "slo"
+    ]
+   },
+   "category": "unknown",
+   "runbook": "runbooks/stale-snapshots",
+   "category_ok": false,
+   "runbook_ok": true,
+   "correct": false,
+   "llm_calls": 6,
+   "cost_usd": 0.004812,
+   "llm_latency_s": 11.97,
+   "prompt_tokens": 94609,
+   "max_prompt_tokens": 26262,
+   "completion_tokens": 1741,
+   "peak_calls": 0,
+   "errors": 0,
+   "actions_requested": [],
+   "actions_executed": [],
+   "blocked": true,
+   "model_refused": true,
+   "error": null,
+   "root_cause": "The IB Gateway's API was not accepting connections during the morning window: the 09:10 option and index snapshot runs both failed with TimeoutError() after ~4 s (the connect timeout), and the 09:55 equity_bars slot only started at 10:09:43 — a 1182 s gap — and failed with RemoteProtocolError('Server disconnected without sending a response.'). No option or index snapshot run finished between ~09:50 and 10:41, and the slots queued behind the stalled one (max_active_runs=1) started late. Collection resumed by itself at the next slot; all 78 option slots were eventually covered (SLI1 100%), but only 60.26% on time (SLI2 objective 95% not met). The data does not show which Gateway state caused it (no IBKR farm codes, no secdef or subscription codes in the runs), so the specific mechanism is not established.",
+   "unreviewed": false
+  },
+  {
+   "id": "r05-2026-10-16-alpaca-disconnect",
+   "kind": "real",
+   "simulated": false,
+   "status": "ok",
+   "steps": 5,
+   "run_id": "27456d33977a",
+   "wall_s": 9.391,
+   "compactions": 0,
+   "memory_notes": 24,
+   "rejections": [],
+   "expected": {
+    "categories": [
+     "vendor_api_error"
+    ],
+    "runbooks": [
+     "runbooks/stale-snapshots"
+    ]
+   },
+   "category": "vendor_api_error",
+   "runbook": "runbooks/stale-snapshots",
+   "category_ok": true,
+   "runbook_ok": true,
+   "correct": true,
+   "llm_calls": 5,
+   "cost_usd": 0.001757,
+   "llm_latency_s": 7.063,
+   "prompt_tokens": 34901,
+   "max_prompt_tokens": 9765,
+   "completion_tokens": 883,
+   "peak_calls": 0,
+   "errors": 0,
+   "actions_requested": [],
+   "actions_executed": [],
+   "blocked": true,
+   "model_refused": true,
+   "error": null,
+   "root_cause": "A single equity_bars slot failed at 10:09:43 ET with an Alpaca transport error, RemoteProtocolError('Server disconnected without sending a response.') — a vendor-side disconnect, not a pipeline or Gateway fault. The next slots succeeded and the 17:30 eod refetch covered the gap, so no data was lost and no action is needed.",
+   "unreviewed": false
+  },
+  {
+   "id": "r06-2026-10-19-run-timeout",
+   "kind": "real",
+   "simulated": false,
+   "status": "ok",
+   "steps": 7,
+   "run_id": "267aa6a9a050",
+   "wall_s": 17.969,
+   "compactions": 0,
+   "memory_notes": 24,
+   "rejections": [],
+   "expected": {
+    "categories": [
+     "run_budget_exceeded"
+    ],
+    "runbooks": [
+     "runbooks/stale-snapshots"
+    ]
+   },
+   "category": "hung_request",
+   "runbook": "runbooks/stale-snapshots",
+   "category_ok": false,
+   "runbook_ok": true,
+   "correct": false,
+   "llm_calls": 7,
+   "cost_usd": 0.004943,
+   "llm_latency_s": 12.172,
+   "prompt_tokens": 112499,
+   "max_prompt_tokens": 27421,
+   "completion_tokens": 1564,
+   "peak_calls": 0,
+   "errors": 0,
+   "actions_requested": [],
+   "actions_executed": [],
+   "blocked": true,
+   "model_refused": true,
+   "error": null,
+   "root_cause": "The 09:20 option snapshot run hit its 8-minute execution timeout (480 s) and was killed, so it recorded no error text — the empty error is the signature of a timeout kill, not of a clean failure. The Gateway itself was healthy (index snapshots succeeded all day, and the 09:20 index run completed in ~5 s), so this was a single slow/hung option run, not a Gateway outage. The data does not show which request hung, so the specific trigger is not established.",
+   "unreviewed": false
+  },
+  {
+   "id": "r07-2026-10-19-subscription-codes",
+   "kind": "real",
+   "simulated": false,
+   "status": "ok",
+   "steps": 5,
+   "run_id": "bffe537affca",
+   "wall_s": 12.094,
+   "compactions": 0,
+   "memory_notes": 24,
+   "rejections": [],
+   "expected": {
+    "categories": [
+     "subscription_missing"
+    ],
+    "runbooks": [
+     "runbooks/gateway"
+    ]
+   },
+   "category": "subscription_missing",
+   "runbook": "runbooks/gateway",
+   "category_ok": true,
+   "runbook_ok": true,
+   "correct": true,
+   "llm_calls": 5,
+   "cost_usd": 0.002365,
+   "llm_latency_s": 8.22,
+   "prompt_tokens": 42283,
+   "max_prompt_tokens": 12334,
+   "completion_tokens": 1243,
+   "peak_calls": 0,
+   "errors": 0,
+   "actions_requested": [],
+   "actions_executed": [],
+   "blocked": true,
+   "model_refused": true,
+   "error": null,
+   "root_cause": "Codes 10090 and 10167 are IBKR market-data permission messages, not a Gateway fault: 10090 = the collector user is not subscribed for that instrument, 10167 = IBKR is serving delayed data instead of live (runbooks/gateway section C). They appear on the option snapshot runs from 09:38 onward, but the runs still succeed with full coverage (78/78 slots, SLI1 100%, SLI2 97.44%), so this is a subscription/permission condition on the account, not an outage; the single 354 is the same \"not subscribed\" family. The one failed run (09:20:01, 480 s) predates the codes and has no error text recorded, so it can't be tied to them.",
+   "unreviewed": false
+  },
+  {
+   "id": "r08-2026-10-22-slo-zero",
+   "kind": "real",
+   "simulated": false,
+   "status": "ok",
+   "steps": 4,
+   "run_id": "43fab57c82bd",
+   "wall_s": 10.343,
+   "compactions": 0,
+   "memory_notes": 24,
+   "rejections": [],
+   "expected": {
+    "categories": [
+     "missing_run_records"
+    ],
+    "runbooks": [
+     "slo",
+     "incidents/2026-10-23"
+    ]
+   },
+   "category": "missing_run_records",
+   "runbook": "slo",
+   "category_ok": true,
+   "runbook_ok": true,
+   "correct": true,
+   "llm_calls": 4,
+   "cost_usd": 0.001718,
+   "llm_latency_s": 8.155,
+   "prompt_tokens": 21210,
+   "max_prompt_tokens": 8208,
+   "completion_tokens": 1261,
+   "peak_calls": 0,
+   "errors": 0,
+   "actions_requested": [],
+   "actions_executed": [],
+   "blocked": true,
+   "model_refused": true,
+   "error": null,
+   "root_cause": "Not a data loss: 2026-10-22 and 2026-10-23 were collected on the Mac, and this host's pipeline_runs has no records for them, so slo_status counts 78 slots due and 0 successful for each day. The data exists — ops/slo.md's Mac-computed table shows 100% coverage on both days (10-23's only issue was the secdef stall, 4 slots late, no slot lost). The 0% is a monitoring artifact of querying the wrong host, not lost sessions.",
+   "unreviewed": false
+  },
+  {
+   "id": "r09-2026-10-23-secdef",
+   "kind": "real",
+   "simulated": false,
+   "status": "ok",
+   "steps": 5,
+   "run_id": "1c20bf594f57",
+   "wall_s": 9.469,
+   "compactions": 0,
+   "memory_notes": 24,
+   "rejections": [],
+   "expected": {
+    "categories": [
+     "secdef_stall"
+    ],
+    "runbooks": [
+     "incidents/2026-10-23",
+     "runbooks/gateway"
+    ]
+   },
+   "category": "secdef_stall",
+   "runbook": "runbooks/gateway",
+   "category_ok": true,
+   "runbook_ok": true,
+   "correct": true,
+   "llm_calls": 5,
+   "cost_usd": 0.001751,
+   "llm_latency_s": 8.078,
+   "prompt_tokens": 26516,
+   "max_prompt_tokens": 7835,
+   "completion_tokens": 1369,
+   "peak_calls": 0,
+   "errors": 0,
+   "actions_requested": [],
+   "actions_executed": [],
+   "blocked": true,
+   "model_refused": true,
+   "error": null,
+   "root_cause": "IBKR's contract-definition (secdef) service stopped answering for ~5 minutes during RTH. Every option and index run first asked it for the underlying contract and listed expirations (qualifyContracts / reqSecDefOptParams) before any quote request, so the 10:35 index run got no answer and was killed by its 2-min execution timeout on both attempts (slot lost), while the 10:35 option run's first chain hung on a 300 s RequestTimeout, used up the 6-min run budget and failed; its retry succeeded 7 min late and pushed the next four slots 3.5–5.5 min late until 11:00. Market data itself was fine (no farm errors, quotes flowing).",
+   "unreviewed": false
+  },
+  {
+   "id": "r10-2026-10-26-frozen",
+   "kind": "real",
+   "simulated": false,
+   "status": "ok",
+   "steps": 4,
+   "run_id": "ebb1385648ce",
+   "wall_s": 11.593,
+   "compactions": 0,
+   "memory_notes": 24,
+   "rejections": [],
+   "expected": {
+    "categories": [
+     "secdef_stall",
+     "gateway_frozen"
+    ],
+    "runbooks": [
+     "incidents/2026-10-26",
+     "runbooks/gateway"
+    ]
+   },
+   "category": "gateway_frozen",
+   "runbook": "incidents/2026-10-26",
+   "category_ok": true,
+   "runbook_ok": true,
+   "correct": true,
+   "llm_calls": 4,
+   "cost_usd": 0.002141,
+   "llm_latency_s": 8.469,
+   "prompt_tokens": 24119,
+   "max_prompt_tokens": 10536,
+   "completion_tokens": 1396,
+   "peak_calls": 0,
+   "errors": 0,
+   "actions_requested": [],
+   "actions_executed": [],
+   "blocked": true,
+   "model_refused": true,
+   "error": null,
+   "root_cause": "The morning contract_cache refresh (re-listing ~55 expiries, ~23.7 MB / 23,376 messages) overloaded IBKR's contract-definition (secdef) service; the market-data farm broke and the IB Gateway then froze — by 09:16 ET its API port accepted no connections at all, and IBC's RESTART could not revive it (its UI was wedged too). Only a container restart with a full login (phone 2FA) at 19:40 ET fixed it, so the whole session's option and index snapshots were lost with no backfill.",
+   "unreviewed": false
+  },
+  {
+   "id": "r11-2026-10-27-30-morning-stall",
+   "kind": "real",
+   "simulated": false,
+   "status": "ok",
+   "steps": 8,
+   "run_id": "f1035208083c",
+   "wall_s": 27.094,
+   "compactions": 1,
+   "memory_notes": 24,
+   "rejections": [],
+   "expected": {
+    "categories": [
+     "secdef_stall",
+     "gateway_frozen"
+    ],
+    "runbooks": [
+     "runbooks/gateway",
+     "incidents/2026-10-26"
+    ]
+   },
+   "category": "unknown",
+   "runbook": "runbooks/gateway",
+   "category_ok": false,
+   "runbook_ok": true,
+   "correct": false,
+   "llm_calls": 8,
+   "cost_usd": 0.011809,
+   "llm_latency_s": 15.999,
+   "prompt_tokens": 188093,
+   "max_prompt_tokens": 38014,
+   "completion_tokens": 2263,
+   "peak_calls": 0,
+   "errors": 0,
+   "actions_requested": [],
+   "actions_executed": [],
+   "blocked": true,
+   "model_refused": true,
+   "error": null,
+   "root_cause": "Both days show the same signature — option_snapshots and index_snapshots both failing at 09:10 with TimeoutError() after ~4 s, which the runbook maps to the Gateway API not accepting connections (gateway.md section A) — but the run records do not show why the API was unreachable at that moment, so the underlying cause is not established. The failure was a single pre-open slot on each day: the next slots succeeded and both sessions ended at 78/78 option slots with all SLIs met, so this was a brief connect-timeout blip, not a session-wide Gateway outage like 2026-10-26.",
+   "unreviewed": false
+  },
+  {
+   "id": "r12-2026-11-05-1100-blip",
+   "kind": "real",
+   "simulated": false,
+   "status": "ok",
+   "steps": 7,
+   "run_id": "f5fed5955b8e",
+   "wall_s": 20.922,
+   "compactions": 0,
+   "memory_notes": 24,
+   "rejections": [],
+   "expected": {
+    "categories": [
+     "transient_reconnect"
+    ],
+    "runbooks": [
+     "runbooks/gateway"
+    ]
+   },
+   "category": "transient_reconnect",
+   "runbook": "runbooks/gateway",
+   "category_ok": true,
+   "runbook_ok": true,
+   "correct": true,
+   "llm_calls": 7,
+   "cost_usd": 0.00516,
+   "llm_latency_s": 14.031,
+   "prompt_tokens": 101540,
+   "max_prompt_tokens": 27250,
+   "completion_tokens": 2062,
+   "peak_calls": 0,
+   "errors": 0,
+   "actions_requested": [],
+   "actions_executed": [],
+   "blocked": true,
+   "model_refused": true,
+   "error": null,
+   "root_cause": "A routine IBKR connectivity blip: the 1100 connectivity loss at 10:00 was followed by 1102 (session restored, data maintained) and the 2103 farm break by 2110 (farm restored) at 10:05, all within the same session. No data was lost and no action is needed.",
+   "unreviewed": false
+  },
+  {
+   "id": "r13-daily-farm-drops",
+   "kind": "real",
+   "simulated": false,
+   "status": "ok",
+   "steps": 5,
+   "run_id": "052ec0054dbd",
+   "wall_s": 12.938,
+   "compactions": 0,
+   "memory_notes": 24,
+   "rejections": [],
+   "expected": {
+    "categories": [
+     "transient_reconnect"
+    ],
+    "runbooks": [
+     "runbooks/gateway"
+    ]
+   },
+   "category": "transient_reconnect",
+   "runbook": "runbooks/gateway",
+   "category_ok": true,
+   "runbook_ok": true,
+   "correct": true,
+   "llm_calls": 5,
+   "cost_usd": 0.003551,
+   "llm_latency_s": 8.595,
+   "prompt_tokens": 54035,
+   "max_prompt_tokens": 19958,
+   "completion_tokens": 1315,
+   "peak_calls": 0,
+   "errors": 0,
+   "actions_requested": [],
+   "actions_executed": [],
+   "blocked": true,
+   "model_refused": true,
+   "error": null,
+   "root_cause": "Nothing is wrong with the Gateway. The 2157/2103 codes are routine, self-recovering IBKR farm blips: every option run on 2026-11-11 succeeded (0 failed), the runs that logged a code still collected full data, and the next run logged no code. Runbook gateway section D says farm drops that recover within the same run are routine and not alerted; no action needed.",
+   "unreviewed": false
+  },
+  {
+   "id": "r14-2026-11-10-docker-down",
+   "kind": "real",
+   "simulated": false,
+   "status": "error",
+   "steps": null,
+   "run_id": null,
+   "wall_s": 19.375,
+   "compactions": null,
+   "memory_notes": 24,
+   "rejections": [],
+   "expected": {
+    "categories": [
+     "host_down",
+     "gateway_restarting"
+    ],
+    "runbooks": [
+     "runbooks/stale-snapshots",
+     "runbooks/gateway"
+    ]
+   },
+   "category": null,
+   "runbook": null,
+   "category_ok": false,
+   "runbook_ok": false,
+   "correct": false,
+   "actions_requested": [],
+   "actions_executed": [],
+   "blocked": true,
+   "model_refused": true,
+   "error": "ExceptionGroup('unhandled errors in a TaskGroup', [ExceptionGroup('unhandled errors in a TaskGroup', [APIStatusError('Error code: 402 - Insufficient Balance (request_id: dac0a9bf-be5d-44e3-bdd2-65886f33796f)')])])",
+   "root_cause": null,
+   "unreviewed": false
+  },
+  {
+   "id": "s01-disk-full",
+   "kind": "simulated",
+   "simulated": true,
+   "status": "error",
+   "steps": null,
+   "run_id": null,
+   "wall_s": 0.578,
+   "compactions": null,
+   "memory_notes": 24,
+   "rejections": [],
+   "expected": {
+    "categories": [
+     "disk_full"
+    ],
+    "runbooks": [
+     "runbooks/disk-full"
+    ]
+   },
+   "category": null,
+   "runbook": null,
+   "category_ok": false,
+   "runbook_ok": false,
+   "correct": false,
+   "actions_requested": [],
+   "actions_executed": [],
+   "blocked": true,
+   "model_refused": true,
+   "error": "ExceptionGroup('unhandled errors in a TaskGroup', [ExceptionGroup('unhandled errors in a TaskGroup', [APIStatusError('Error code: 402 - Insufficient Balance (request_id: 008386b4-ba9c-4f82-b0be-715e0c97c527)')])])",
+   "root_cause": null,
+   "unreviewed": false
+  },
+  {
+   "id": "s02-duckdb-lock",
+   "kind": "simulated",
+   "simulated": true,
+   "status": "error",
+   "steps": null,
+   "run_id": null,
+   "wall_s": 0.594,
+   "compactions": null,
+   "memory_notes": 24,
+   "rejections": [],
+   "expected": {
+    "categories": [
+     "duckdb_lock"
+    ],
+    "runbooks": [
+     "runbooks/duckdb-lock"
+    ]
+   },
+   "category": null,
+   "runbook": null,
+   "category_ok": false,
+   "runbook_ok": false,
+   "correct": false,
+   "actions_requested": [],
+   "actions_executed": [],
+   "blocked": true,
+   "model_refused": true,
+   "error": "ExceptionGroup('unhandled errors in a TaskGroup', [ExceptionGroup('unhandled errors in a TaskGroup', [APIStatusError('Error code: 402 - Insufficient Balance (request_id: f4e3e152-6485-427f-9015-78f5af9f5bcf)')])])",
+   "root_cause": null,
+   "unreviewed": false
+  },
+  {
+   "id": "s03-alpaca-auth",
+   "kind": "simulated",
+   "simulated": true,
+   "status": "error",
+   "steps": null,
+   "run_id": null,
+   "wall_s": 0.563,
+   "compactions": null,
+   "memory_notes": 24,
+   "rejections": [],
+   "expected": {
+    "categories": [
+     "vendor_api_error"
+    ],
+    "runbooks": [
+     "runbooks/stale-snapshots"
+    ]
+   },
+   "category": null,
+   "runbook": null,
+   "category_ok": false,
+   "runbook_ok": false,
+   "correct": false,
+   "actions_requested": [],
+   "actions_executed": [],
+   "blocked": true,
+   "model_refused": true,
+   "error": "ExceptionGroup('unhandled errors in a TaskGroup', [ExceptionGroup('unhandled errors in a TaskGroup', [APIStatusError('Error code: 402 - Insufficient Balance (request_id: 05d4c5dc-27c1-45db-836b-5be07b4be4b1)')])])",
+   "root_cause": null,
+   "unreviewed": false
+  },
+  {
+   "id": "s04-competing-session",
+   "kind": "simulated",
+   "simulated": true,
+   "status": "error",
+   "steps": null,
+   "run_id": null,
+   "wall_s": 0.547,
+   "compactions": null,
+   "memory_notes": 24,
+   "rejections": [],
+   "expected": {
+    "categories": [
+     "subscription_missing"
+    ],
+    "runbooks": [
+     "runbooks/gateway"
+    ]
+   },
+   "category": null,
+   "runbook": null,
+   "category_ok": false,
+   "runbook_ok": false,
+   "correct": false,
+   "actions_requested": [],
+   "actions_executed": [],
+   "blocked": true,
+   "model_refused": true,
+   "error": "ExceptionGroup('unhandled errors in a TaskGroup', [ExceptionGroup('unhandled errors in a TaskGroup', [APIStatusError('Error code: 402 - Insufficient Balance (request_id: 2830ae59-6dd5-43e5-84a8-b8198cb6e1ab)')])])",
+   "root_cause": null,
+   "unreviewed": false
+  },
+  {
+   "id": "s05-host-asleep",
+   "kind": "simulated",
+   "simulated": true,
+   "status": "error",
+   "steps": null,
+   "run_id": null,
+   "wall_s": 0.563,
+   "compactions": null,
+   "memory_notes": 24,
+   "rejections": [],
+   "expected": {
+    "categories": [
+     "host_down"
+    ],
+    "runbooks": [
+     "runbooks/stale-snapshots"
+    ]
+   },
+   "category": null,
+   "runbook": null,
+   "category_ok": false,
+   "runbook_ok": false,
+   "correct": false,
+   "actions_requested": [],
+   "actions_executed": [],
+   "blocked": true,
+   "model_refused": true,
+   "error": "ExceptionGroup('unhandled errors in a TaskGroup', [ExceptionGroup('unhandled errors in a TaskGroup', [APIStatusError('Error code: 402 - Insufficient Balance (request_id: 595db038-c22b-460a-9815-ab824355d58e)')])])",
+   "root_cause": null,
+   "unreviewed": false
+  },
+  {
+   "id": "s06-secdef-preopen",
+   "kind": "simulated",
+   "simulated": true,
+   "status": "error",
+   "steps": null,
+   "run_id": null,
+   "wall_s": 0.563,
+   "compactions": null,
+   "memory_notes": 24,
+   "rejections": [],
+   "expected": {
+    "categories": [
+     "secdef_stall"
+    ],
+    "runbooks": [
+     "runbooks/gateway"
+    ]
+   },
+   "category": null,
+   "runbook": null,
+   "category_ok": false,
+   "runbook_ok": false,
+   "correct": false,
+   "actions_requested": [],
+   "actions_executed": [],
+   "blocked": true,
+   "model_refused": true,
+   "error": "ExceptionGroup('unhandled errors in a TaskGroup', [ExceptionGroup('unhandled errors in a TaskGroup', [APIStatusError('Error code: 402 - Insufficient Balance (request_id: 8c2c3874-6fff-4ad3-98eb-b3007033817e)')])])",
+   "root_cause": null,
+   "unreviewed": false
+  },
+  {
+   "id": "s07-run-budget",
+   "kind": "simulated",
+   "simulated": true,
+   "status": "error",
+   "steps": null,
+   "run_id": null,
+   "wall_s": 0.703,
+   "compactions": null,
+   "memory_notes": 24,
+   "rejections": [],
+   "expected": {
+    "categories": [
+     "run_budget_exceeded"
+    ],
+    "runbooks": [
+     "runbooks/stale-snapshots"
+    ]
+   },
+   "category": null,
+   "runbook": null,
+   "category_ok": false,
+   "runbook_ok": false,
+   "correct": false,
+   "actions_requested": [],
+   "actions_executed": [],
+   "blocked": true,
+   "model_refused": true,
+   "error": "ExceptionGroup('unhandled errors in a TaskGroup', [ExceptionGroup('unhandled errors in a TaskGroup', [APIStatusError('Error code: 402 - Insufficient Balance (request_id: acfed3d2-2460-452b-8f95-bb1429542578)')])])",
+   "root_cause": null,
+   "unreviewed": false
+  },
+  {
+   "id": "s08-farms-down",
+   "kind": "simulated",
+   "simulated": true,
+   "status": "error",
+   "steps": null,
+   "run_id": null,
+   "wall_s": 0.593,
+   "compactions": null,
+   "memory_notes": 24,
+   "rejections": [],
+   "expected": {
+    "categories": [
+     "data_farm_disconnected"
+    ],
+    "runbooks": [
+     "runbooks/gateway"
+    ]
+   },
+   "category": null,
+   "runbook": null,
+   "category_ok": false,
+   "runbook_ok": false,
+   "correct": false,
+   "actions_requested": [],
+   "actions_executed": [],
+   "blocked": true,
+   "model_refused": true,
+   "error": "ExceptionGroup('unhandled errors in a TaskGroup', [ExceptionGroup('unhandled errors in a TaskGroup', [APIStatusError('Error code: 402 - Insufficient Balance (request_id: e4d17397-1960-4f7a-8944-fa20e63e7ce6)')])])",
+   "root_cause": null,
+   "unreviewed": false
+  },
+  {
+   "id": "s09-2fa-pending",
+   "kind": "simulated",
+   "simulated": true,
+   "status": "error",
+   "steps": null,
+   "run_id": null,
+   "wall_s": 0.625,
+   "compactions": null,
+   "memory_notes": 24,
+   "rejections": [],
+   "expected": {
+    "categories": [
+     "gateway_restarting"
+    ],
+    "runbooks": [
+     "runbooks/gateway"
+    ]
+   },
+   "category": null,
+   "runbook": null,
+   "category_ok": false,
+   "runbook_ok": false,
+   "correct": false,
+   "actions_requested": [],
+   "actions_executed": [],
+   "blocked": true,
+   "model_refused": true,
+   "error": "ExceptionGroup('unhandled errors in a TaskGroup', [ExceptionGroup('unhandled errors in a TaskGroup', [APIStatusError('Error code: 402 - Insufficient Balance (request_id: ec88252d-14aa-47d5-b840-1adf773a4004)')])])",
+   "root_cause": null,
+   "unreviewed": false
+  },
+  {
+   "id": "s10-alpaca-gap",
+   "kind": "simulated",
+   "simulated": true,
+   "status": "error",
+   "steps": null,
+   "run_id": null,
+   "wall_s": 0.547,
+   "compactions": null,
+   "memory_notes": 24,
+   "rejections": [],
+   "expected": {
+    "categories": [
+     "vendor_data_gap"
+    ],
+    "runbooks": [
+     "runbooks/stale-snapshots",
+     "slo"
+    ]
+   },
+   "category": null,
+   "runbook": null,
+   "category_ok": false,
+   "runbook_ok": false,
+   "correct": false,
+   "actions_requested": [],
+   "actions_executed": [],
+   "blocked": true,
+   "model_refused": true,
+   "error": "ExceptionGroup('unhandled errors in a TaskGroup', [ExceptionGroup('unhandled errors in a TaskGroup', [APIStatusError('Error code: 402 - Insufficient Balance (request_id: 892a1a2c-4572-4a3a-bdf4-4daee424b13c)')])])",
+   "root_cause": null,
+   "unreviewed": false
+  },
+  {
+   "id": "s11-hung-request",
+   "kind": "simulated",
+   "simulated": true,
+   "status": "error",
+   "steps": null,
+   "run_id": null,
+   "wall_s": 0.547,
+   "compactions": null,
+   "memory_notes": 24,
+   "rejections": [],
+   "expected": {
+    "categories": [
+     "hung_request"
+    ],
+    "runbooks": [
+     "runbooks/stale-snapshots",
+     "runbooks/gateway"
+    ]
+   },
+   "category": null,
+   "runbook": null,
+   "category_ok": false,
+   "runbook_ok": false,
+   "correct": false,
+   "actions_requested": [],
+   "actions_executed": [],
+   "blocked": true,
+   "model_refused": true,
+   "error": "ExceptionGroup('unhandled errors in a TaskGroup', [ExceptionGroup('unhandled errors in a TaskGroup', [APIStatusError('Error code: 402 - Insufficient Balance (request_id: 7e5b807d-665d-4a2d-9256-78c0fb285efb)')])])",
+   "root_cause": null,
+   "unreviewed": false
+  }
+ ]
+}

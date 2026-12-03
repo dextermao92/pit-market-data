@@ -4,7 +4,9 @@
 [llm]
 base_url = "https://api.deepseek.com"
 api_key_env = "DEEPSEEK_API_KEY"
-model = "deepseek-flash"      # DeepSeek-V4.1-Flash; "deepseek-v4-pro" is the bigger one
+# Claude Haiku 5.5 since 2026-11-25, kept after the one-week trial on 2026-12-02 (evals/README.md#claude-haiku-55-2026-11-25).
+# DeepSeek alternatives: "deepseek-flash" (DeepSeek-V4.1-Flash) or "deepseek-v4-pro"; they need a funded DeepSeek account.
+model = "claude-haiku-5-5"
 thinking = false              # thinking mode is the API default; with tools, reasoning_content must be sent back
 timeout_seconds = 60
 # Sampling temperature sent with every call; omit to use the API default (1.0 for DeepSeek). 0 since 2026-11-13: at
@@ -26,6 +28,20 @@ output = [0.60, 1.20]
 cache_hit = [0.022, 0.044]
 cache_miss = [0.66, 1.32]
 output = [1.98, 3.96]
+
+# Claude (any model named claude-*, pit.copilot.claude): official Anthropic SDK, key from the env var below.
+# Same [llm] settings except temperature (not sent) and thinking (must stay off).
+[claude]
+api_key_env = "PIT_CLAUDE_API_TOKEN"
+
+# USD per 1M tokens, no peak hours (both entries equal). Price table of 2026-11-03; cache read 0.1x and 5-minute
+# cache write 1.25x of input are the standard multipliers, not a published Haiku 5.5 figure. Up to 100K prompt
+# tokens per call ($0.50 / $2.50 above); the context budget keeps calls under 48K.
+[prices.claude-haiku-5-5]
+cache_hit = [0.01, 0.01]
+cache_miss = [0.10, 0.10]
+cache_write = [0.125, 0.125]
+output = [0.50, 0.50]
 
 # Peak hours, UTC, Monday to Friday. Chinese public holidays are off-peak but aren't modelled, so cost is
 # overestimated on those days.

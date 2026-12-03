@@ -7,7 +7,8 @@ import pytest
 from pit.copilot.llm import LLM, BudgetExceeded, cost_usd, is_peak, load_config, read_log, report
 from pit.copilot.redact import redact
 
-CFG = load_config()
+_cfg = load_config()
+CFG = _cfg | {"llm": _cfg["llm"] | {"model": "deepseek-flash"}}  # DeepSeek's client; Claude: test_copilot_claude.py
 
 
 def test_redact_masks_secrets_accounts_webhooks_and_emails():

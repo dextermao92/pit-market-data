@@ -150,7 +150,12 @@ class ReplayClient:
     def create(self, **kw):
         if not self.responses:
             raise ReplayDiverged("the agent asked the model more times than recorded")
-        return _ns(self.responses.pop(0))
+        resp = _ns(self.responses.pop(0))
+        for choice in getattr(resp, "choices", []):  # recordings drop None fields; the agent reads both
+            for field in ("content", "tool_calls"):
+                if not hasattr(choice.message, field):
+                    setattr(choice.message, field, None)
+        return resp
 
 
 class ReplayDiverged(RuntimeError):

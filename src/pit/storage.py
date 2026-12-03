@@ -1,11 +1,13 @@
 """On-disk layout and atomic writes shared by every dataset.
 
 raw/source=<source>/ingest_date=D/<dataset>/<ingested_at>.json            (API responses)
+raw/source=<source>/ingest_date=D/<dataset>/<ingested_at>.json.gz         (large API responses, gzipped)
 raw/source=<source>/ingest_date=D/<dataset>/<ingested_at>__<file name>    (files kept as served, e.g. SEC zips)
 staged/<dataset>/ingest_date=D/<ingested_at>.parquet       (1:1 with raw)
 quarantine/<dataset>/ingest_date=D/<ingested_at>.parquet   (1:1 with raw, only if rows failed)
 """
 
+import gzip
 import json
 from datetime import datetime
 from pathlib import Path
@@ -35,6 +37,23 @@ def write_raw_bytes(data_dir: Path, source: str, dataset: str, name: str, conten
     tmp.write_bytes(content)
     tmp.replace(path)
     return path
+
+
+def write_raw_gz(data_dir: Path, source: str, dataset: str, body: bytes, ingested_at: datetime) -> Path:
+    """An already serialized JSON payload, gzipped (1-minute bars: ~10x smaller than plain JSON)."""
+    path = (data_dir / "raw" / f"source={source}" / f"ingest_date={ingested_at:%Y-%m-%d}" / dataset
+            / f"{ingested_at:%Y%m%dT%H%M%S%fZ}.json.gz")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_bytes(gzip.compress(body, compresslevel=6))
+    tmp.replace(path)
+    return path
+
+
+def read_raw(path: Path) -> dict:
+    """A raw JSON payload, plain or gzipped."""
+    data = path.read_bytes()
+    return json.loads(gzip.decompress(data) if path.suffix == ".gz" else data)
 
 
 def staged_path(raw_path: Path, layer: str = "staged", dataset: str | None = None) -> Path:

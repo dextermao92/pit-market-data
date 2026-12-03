@@ -38,3 +38,12 @@ max_symbol_letters = 4            # discovery tries every 1..4 letter symbol (47
 probe_batch = 1000                # symbols per request (discovery and backfill; 1,000 tested 2026-11-25)
 backfill_bars_per_batch = 300000  # daily bars per backfill raw file: ~30 pages, ~30 MB of JSON
 recent_batch = 1000               # symbols per eod refetch request (10 sessions: ~1-2 pages)
+
+# Whole-market 1-minute bars with extended hours (Stage 2 P2, pit.minute_bars): every security the universe ever
+# marks eligible, over its whole life, by vendor symbol and month. Runs outside the collection window only, so
+# the 5-minute bar DAG never shares the rate limit with it; eod's few requests fit in the headroom.
+[minute_bars]
+requests_per_minute = 180   # of the free plan's 200
+workers = 4                 # a page takes 0.65-1 s, so one connection manages 60-90/min
+bars_per_batch = 450000     # estimated; ~0.6x come back (2026-11): ~30 pages, ~5 MB gzipped
+max_symbols = 1000          # symbols per request (URL length)

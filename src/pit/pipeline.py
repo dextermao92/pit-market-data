@@ -5,7 +5,6 @@ Backfill equity bars: python -m pit.pipeline backfill config/alpaca_bars.toml 20
 Whole-market daily bars (discovery + backfill): see pit.universe.
 """
 
-import json
 import os
 import sys
 import time
@@ -16,11 +15,12 @@ from zoneinfo import ZoneInfo
 
 import polars as pl
 
-from pit import alpaca_bars, assets, corporate_actions, ibkr_indices, ibkr_options, sec, stage_options, symbol_directory
+from pit import (alpaca_bars, assets, corporate_actions, ibkr_indices, ibkr_options, minute_bars, sec, stage_options,
+                 symbol_directory)
 from pit.market_hours import calendar
 from pit.notify import DATASET_ZH, alert_once
 from pit.rules import missing_bars
-from pit.storage import TS, write_parquet
+from pit.storage import TS, read_raw, write_parquet
 
 QUOTE_STATUSES = ("two_sided", "ask_only", "bid_only", "no_quote", "crossed")
 IBKR_INFO_CODES = {2104, 2106, 2107, 2108, 2119, 2158, 10167}  # farm status / delayed-data notices, not errors
@@ -44,6 +44,7 @@ STAGERS = {
     "index_snapshots": ibkr_indices.stage_file,
     "equity_bars": alpaca_bars.stage_file,
     "daily_bars": alpaca_bars.stage_file,
+    "minute_bars": minute_bars.stage_file,
     "corporate_actions": corporate_actions.stage_file,
     "assets": assets.stage_file,
     "symbol_directory": symbol_directory.stage_file,
@@ -87,7 +88,7 @@ def _recorded(dataset: str, run_id: str | None, collect) -> dict:
 
 def _stage(dataset: str, raw: Path) -> tuple[dict, dict, pl.DataFrame, pl.DataFrame]:
     staged_path, staged, quarantined = STAGERS[dataset](raw)
-    payload = json.loads(raw.read_text(encoding="utf-8"))
+    payload = read_raw(raw)
     rec = {"raw_path": str(raw), "staged_path": str(staged_path), "cycle_s": payload["duration_s"],
            "rows": staged.height, "quarantined": quarantined.height,
            "flagged": staged.filter(pl.col("flags").list.len() > 0).height}

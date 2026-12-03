@@ -147,6 +147,7 @@ rule 16 alone.
 | Curated / query | DuckDB, dbt-core + dbt-duckdb | SQL models and tests over the Parquet files |
 | Calendar | exchange_calendars | Holidays, half days, DST |
 | Copilot | DeepSeek (OpenAI-compatible API), MCP, FastAPI | See [Ops Copilot](#ops-copilot) |
+| Infrastructure as code | Terraform: S3, IAM, CloudWatch, SNS, Budgets on AWS | Off-site, append-only copy of raw and off-host alarms; tested offline in CI ([infra/terraform](infra/terraform/README.md)) |
 | Tooling | Python 3.12, uv, pytest, ruff, GitHub Actions | |
 
 ### Scheduling
@@ -305,6 +306,7 @@ context budget and memory experiments.
 - [docs/project-history.md](docs/project-history.md): how it was built, and the measurements along the way
 - [docs/stage2/](docs/stage2/): the whole-market data: design, data survey, identity, types, universe, 1-minute bars
 - [ops/](ops/): runbooks, incident write-ups, SLOs, the bad-data drill
+- [infra/terraform/](infra/terraform/README.md): the AWS backup bucket, IAM and off-host alarms, as Terraform
 - [evals/README.md](evals/README.md): the Copilot evals in full
 
 ## License

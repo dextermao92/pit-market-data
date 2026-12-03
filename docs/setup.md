@@ -167,6 +167,12 @@ uv run python -m pit.pipeline restage data
 DATA_DIR=data uv run dbt build --project-dir dbt --profiles-dir dbt
 ```
 
+### Optional: AWS backup bucket and off-host alarms
+
+The Terraform in [`infra/terraform/`](../infra/terraform/README.md) creates an append-only S3 bucket for `raw/`, the
+IAM user and roles around it, and CloudWatch alarms that fire when the host stops reporting. Its README has the
+bootstrap and apply steps. The host-side senders (the upload job and the heartbeat) are not built yet.
+
 ### Optional: the Copilot
 
 ```bash

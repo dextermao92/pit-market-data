@@ -1,0 +1,7 @@
+# Copy to terraform.tfvars (git-ignored). Everything else has a default in variables.tf, which is the
+# configuration of record; only values that are private or account-specific belong here.
+state_bucket_name = "pit-tfstate-123456789012" # bootstrap output state_bucket_name
+alert_emails      = ["you@example.com"]
+
+# Leave false until the host sends HostHeartbeat and BackupSuccess, or both alarms start in ALARM and email you.
+alarm_actions_enabled = false

@@ -1,0 +1,117 @@
+name: terraform
+
+on:
+  push:
+    branches: [main]
+    paths: ["infra/terraform/**", ".github/workflows/terraform.yml"]
+  pull_request:
+    paths: ["infra/terraform/**", ".github/workflows/terraform.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: terraform-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+  TERRAFORM_VERSION: "1.13.4"
+  TFLINT_VERSION: "v0.59.1"
+  TRIVY_IMAGE: "aquasec/trivy:0.67.2"
+
+jobs:
+  # Needs no AWS account: format, validate, offline tests on a mocked provider, lint and a security scan.
+  static:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/terraform
+    steps:
+      - uses: actions/checkout@v5
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+      - name: Format
+        run: terraform fmt -check -recursive -diff
+      - name: Validate
+        run: |
+          for stack in bootstrap live; do
+            terraform -chdir="$stack" init -backend=false
+            terraform -chdir="$stack" validate
+          done
+      - name: Test (mocked AWS provider)
+        run: terraform -chdir=live test
+      - uses: terraform-linters/setup-tflint@v4
+        with:
+          tflint_version: ${{ env.TFLINT_VERSION }}
+      - name: Lint
+        run: |
+          tflint --init --config "$PWD/.tflint.hcl"
+          tflint --recursive --config "$PWD/.tflint.hcl"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Security scan
+        run: docker run --rm -v "$PWD:/src" "$TRIVY_IMAGE" config --exit-code 1 /src
+
+  # Plans against the real account through OIDC (no stored AWS keys) with a read-only role. Runs only once the
+  # stack is applied and the repository variables are set, and never for pull requests from forks.
+  plan:
+    needs: static
+    if: >-
+      vars.AWS_PLAN_ROLE_ARN != '' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: infra/terraform/live
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION || 'ap-southeast-2' }}
+      TF_VAR_state_bucket_name: ${{ vars.TF_STATE_BUCKET }}
+      TF_VAR_alert_emails: ${{ secrets.TF_ALERT_EMAILS || '[]' }}
+      TF_VAR_alarm_actions_enabled: ${{ vars.TF_ALARM_ACTIONS_ENABLED || 'false' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Init
+        run: >-
+          terraform init
+          -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}"
+          -backend-config="key=live/terraform.tfstate"
+          -backend-config="region=${{ env.AWS_REGION }}"
+          -backend-config="encrypt=true"
+          -backend-config="use_lockfile=true"
+      # -lock=false: the role is read-only and cannot write the lock object; a plan changes nothing.
+      # -detailed-exitcode: 2 means the account differs from the code (pending change or drift).
+      # The repository is public, so the full plan (account ID, alert addresses) stays out of the log and the
+      # summary: only resource addresses and the counts are published.
+      - name: Plan
+        run: |
+          set +e
+          terraform plan -lock=false -no-color -detailed-exitcode > plan.txt 2>&1
+          code=$?
+          set -e
+          {
+            echo "### terraform plan (live)"
+            case $code in
+              0) echo "No changes: the account matches the code." ;;
+              2) echo "The account differs from the code:"; echo '```'
+                 grep -E '^\s+# \S+ (will|must) be|^Plan:' plan.txt | head -60; echo '```' ;;
+              *) echo "Plan failed:"; echo '```'; grep -E '^(Error|│ Error)' plan.txt | head -20; echo '```' ;;
+            esac
+          } >> "$GITHUB_STEP_SUMMARY"
+          [ "$code" -ne 1 ]

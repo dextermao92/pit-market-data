@@ -1,0 +1,6 @@
+# Copy to backend.hcl (git-ignored) and run: terraform init -backend-config=backend.hcl
+bucket       = "pit-tfstate-123456789012" # bootstrap output state_bucket_name
+key          = "live/terraform.tfstate"
+region       = "ap-southeast-2"
+encrypt      = true
+use_lockfile = true

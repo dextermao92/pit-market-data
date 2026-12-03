@@ -46,7 +46,8 @@ docker compose exec airflow du -sh /opt/airflow/logs
 ## Longer term
 
 - Move `data/` to a bigger disk (it's a bind mount: stop the stack, move the folder, start it again).
-- Back up `raw/` off the machine. Today it exists only on the collecting host and on the copy made during the
+- Back up `raw/` off the machine (the bucket is defined in [`infra/terraform/`](../../infra/terraform/README.md); the
+  upload job is not built). Today it exists only on the collecting host and on the copy made during the
   Windows migration.
 - Compress older raw JSON (not implemented): it's text and compresses well, but the stagers read it directly.
 

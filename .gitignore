@@ -13,3 +13,11 @@ evals/fixtures/
 pit-drill-*/
 databricks/
 scripts/export_dbx_sample.py
+infra/terraform/**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+!*.tfvars.example
+infra/terraform/**/backend.hcl
+crash.log

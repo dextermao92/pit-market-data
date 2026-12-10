@@ -31,6 +31,19 @@ def next_slot(after: datetime, every: timedelta, start_offset: timedelta, end_of
     raise RuntimeError(f"no session within 14 days after {after}")
 
 
+def next_run(last: datetime | None, earliest: datetime | None, catchup: bool, now: datetime, every: timedelta,
+             start_offset: timedelta, end_offset: timedelta) -> datetime | None:
+    """The slot a DAG runs next, after its `last` one (or from `earliest`, for a new DAG). Without catchup the slots
+    missed while the scheduler was down are skipped, like cron's: the latest due slot runs right away, then the next
+    (2026-12-10: after 44 hours down, every missed option slot was run in turn, hours behind the session)."""
+    if last is None and earliest is None:
+        return None
+    after = last if last is not None else earliest - every
+    if not catchup:
+        after = max(after, now - every)
+    return next_slot(after, every, start_offset, end_offset)
+
+
 def recent_sessions(now: datetime, n: int) -> list:
     """The last n sessions whose close is at or before `now`, oldest first."""
     cal = calendar()

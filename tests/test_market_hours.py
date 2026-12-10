@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from pit.market_hours import next_slot
+from pit.market_hours import next_run, next_slot
 
 UTC = timezone.utc
 M = timedelta(minutes=1)
@@ -38,6 +38,27 @@ def test_accepts_datetime_subclasses():
         def __sub__(self, other):
             return object()  # anything but a timedelta
     assert next_slot(Sub(2026, 10, 14, 13, 31, tzinfo=UTC), **OPTIONS) == utc(2026, 10, 14, 13, 35)
+
+
+@pytest.mark.parametrize("last, catchup, now, expected", [
+    # the scheduler was down from Tuesday 13:35 ET to Thursday 10:02: straight to Thursday's latest slot
+    (utc(2026, 12, 8, 18, 35), False, utc(2026, 12, 10, 15, 2), utc(2026, 12, 10, 15, 0)),
+    (utc(2026, 12, 8, 18, 35), True, utc(2026, 12, 10, 15, 2), utc(2026, 12, 8, 18, 40)),    # a backfill runs them all
+    (utc(2026, 12, 8, 18, 35), False, utc(2026, 12, 9, 3, 0), utc(2026, 12, 9, 14, 30)),     # back up overnight: the open
+    (utc(2026, 12, 8, 18, 35), False, utc(2026, 12, 8, 21, 30), utc(2026, 12, 9, 14, 30)),   # nothing after the close
+    (utc(2026, 12, 10, 15, 0), False, utc(2026, 12, 10, 15, 0, 1), utc(2026, 12, 10, 15, 5)),   # up to date
+    (utc(2026, 12, 10, 15, 0), False, utc(2026, 12, 10, 15, 5, 1), utc(2026, 12, 10, 15, 5)),   # due a second ago
+    (utc(2026, 12, 10, 15, 0), False, utc(2026, 12, 10, 15, 9), utc(2026, 12, 10, 15, 5)),   # a slow run: still the latest
+    (utc(2026, 12, 10, 15, 0), False, utc(2026, 12, 10, 15, 12), utc(2026, 12, 10, 15, 10)),   # slower: 15:05 is skipped
+    (None, False, utc(2026, 12, 10, 15, 2), utc(2026, 12, 10, 15, 0)),                       # a new DAG
+    (None, True, utc(2026, 12, 10, 15, 2), utc(2026, 10, 1, 13, 30)),                        # ... with catchup
+])
+def test_next_run_skips_missed_slots(last, catchup, now, expected):
+    assert next_run(last, utc(2026, 10, 1, 4, 0), catchup, now, **OPTIONS) == expected
+
+
+def test_next_run_without_a_start_date():
+    assert next_run(None, None, False, utc(2026, 12, 10, 15, 2), **OPTIONS) is None
 
 
 def test_recent_sessions_only_completed():

@@ -84,6 +84,26 @@ def test_hourly_progress_counts_due_slots_and_recovered_failures(tmp_path):
     assert "最近一次缺 2 根 bar" in by_name["⚠️ 股票 5 分钟 bar"]
 
 
+def test_greeks_coverage_flags_a_group_whose_latest_snapshot_has_no_greeks(tmp_path):
+    from pit.health import greeks_coverage
+    def snap(hour, minute, underlying, delta, n=10, bid=1.0):
+        t = datetime(2026, 12, 11, hour, minute, tzinfo=timezone.utc)
+        return [{"underlying": underlying, "ingested_at": t, "bid": bid, "ask": 1.2, "delta": delta}] * n
+    rows = (snap(15, 5, "SPY", 0.5)                        # earlier snapshot had greeks: only the latest counts
+            + snap(15, 20, "SPY", None) + snap(15, 20, "AAPL", None, n=2) + snap(15, 20, "AAPL", 0.4, n=2)
+            + snap(15, 25, "SPX", 0.3) + snap(15, 25, "SPX", None, n=1)
+            + snap(15, 25, "XSP", None, n=20, bid=None))   # no quote, no greeks: not counted
+    d = tmp_path / "staged/option_snapshots/ingest_date=2026-12-11"
+    d.mkdir(parents=True)
+    pl.DataFrame(rows, schema={"underlying": pl.String, "ingested_at": pl.Datetime("us", "UTC"), "bid": pl.Float64,
+                               "ask": pl.Float64, "delta": pl.Float64}).write_parquet(d / "a.parquet")
+    level, [(name, text, _)] = greeks_coverage(tmp_path, date(2026, 12, 11))
+    assert level == "error" and name == "❌ 期权希腊值"
+    assert "股票/ETF 期权：缺 86%（最近一次 10:20，14 张双边报价）" in text   # 12 of 14
+    assert "指数期权：缺 9%（最近一次 10:25，11 张双边报价）" in text
+    assert greeks_coverage(tmp_path, date(2026, 12, 12)) == ("ok", [])     # no snapshots: nothing to say
+
+
 def test_failure_card_once_per_streak_then_recovered(tmp_path, monkeypatch):
     from types import SimpleNamespace
     monkeypatch.setenv("DATA_DIR", str(tmp_path))

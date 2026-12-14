@@ -4,7 +4,7 @@ is down):
   gateway  08:00, 08:20, 08:40, 09:02 ET  login, contract definitions, subscriptions, US data farm, quotes; Alpaca reachable. Self-heals:
                      RECONNECTDATA, then RESTART (RESTART only when contract definitions are stalled)
   warmup   09:28 ET  pre-open runs since 09:05: are the option/index snapshots warm and inside the 5-min budget?
-  progress hourly    10:00-15:00 ET: the session so far (runs, coverage, timings, alerts)
+  progress hourly    10:00-15:00 ET: the session so far (runs, coverage, timings, option greeks, alerts)
   summary  after eod  the session's runs, data collected, gaps, quality, dbt, disk, alerts sent
 
 Each check returns (level, fields); level is ok | warn | error (warn: a problem that isn't ours, e.g. a vendor gap).
@@ -259,6 +259,39 @@ def warmup(data_dir: Path, now: datetime) -> Check:
     return level, fields
 
 
+INDEX_UNDERLYINGS = ("SPX", "XSP")  # European index options; every other underlying is a stock/ETF (American)
+GREEKS_MISSING_MAX = 0.5  # share of two-sided quotes without model greeks; a normal snapshot misses 0-5%
+
+
+def greeks_coverage(data_dir: Path, day) -> Check:
+    """Model greeks in the latest snapshot of the index options and of the stock/ETF options, over the contracts
+    quoted on both sides (no quote, no greeks: that's normal). On 2026-12-10 and 12-11 IBKR sent quotes but no greeks
+    for every stock/ETF option, while every run succeeded; it was noticed two days later. Snapshots can't be
+    refetched. A fresh login didn't bring them back; they came back on their own by the next session."""
+    files = sorted(glob.glob(str(data_dir / "staged" / "option_snapshots" / f"ingest_date={day}" / "*.parquet")))
+    if not files:
+        return "ok", []
+    snaps = (pl.scan_parquet(files).select("underlying", "ingested_at", "bid", "ask", "delta")
+             .filter((pl.col("bid") > 0) & (pl.col("ask") > 0))
+             .with_columns(group=pl.when(pl.col("underlying").is_in(INDEX_UNDERLYINGS))
+                           .then(pl.lit("指数期权")).otherwise(pl.lit("股票/ETF 期权")))
+             .filter(pl.col("ingested_at") == pl.col("ingested_at").max().over("group"))
+             .group_by("group").agg(pl.col("ingested_at").first(), quoted=pl.len(),
+                                    missing=pl.col("delta").is_null().mean())
+             .sort("group").collect())
+    if snaps.is_empty():
+        return "ok", []
+    level, lines = "ok", []
+    for g in snaps.iter_rows(named=True):
+        bad = g["missing"] > GREEKS_MISSING_MAX
+        level = _worst(level, "error" if bad else "ok")
+        lines.append(f"{g['group']}：缺 {g['missing']:.0%}（最近一次 {g['ingested_at'].astimezone(ZoneInfo(NY)):%H:%M}，"
+                     f"{g['quoted']:,} 张双边报价）")
+    if level == "error":
+        lines.append("报价正常但 IBKR 没发希腊值，这部分无法补采；可以试完整重启 Gateway（需要 2FA）")
+    return level, [(f"{LEVEL_MARK[level]} 期权希腊值", "\n".join(lines), False)]
+
+
 def progress(data_dir: Path, now: datetime) -> Check:
     """Hourly in market hours: the session so far for the intraday datasets."""
     et = now.astimezone(ZoneInfo(NY))
@@ -288,6 +321,9 @@ def progress(data_dir: Path, now: datetime) -> Check:
             lv = _worst(lv, "warn")
         level = _worst(level, lv)
         fields.append((f"{LEVEL_MARK[lv]} {DATASET_ZH[ds]}", "\n".join(lines), False))
+    lv, greeks = greeks_coverage(data_dir, et.date())
+    level = _worst(level, lv)
+    fields += greeks
     alerts = sorted(p.read_text(encoding="utf-8") for p in (data_dir / "cache" / "alerts" / str(et.date())).glob("*"))
     fields.append(("🔔 今日告警", "\n".join(f"• {a}" for a in alerts) or "无", False))
     return level, fields

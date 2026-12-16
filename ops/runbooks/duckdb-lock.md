@@ -22,7 +22,8 @@ Python REPL left open.
   `本交易日没有运行结果（最近一次是 MM-DD）`.
 - The `eod.dbt_build` task log contains:
   `IO Error: Could not set lock on file ".../curated.duckdb": Conflicting lock is held in <program> (PID <pid>)`
-- `dbt_build` has no retries. Collection is **not** affected: raw and staged Parquet are written by the collectors,
+- `dbt_build` retries twice, 5 minutes apart, so a lock released within about 10 minutes clears on its own. The
+  failure card comes only after the last try. Collection is **not** affected: raw and staged Parquet are written by the collectors,
   not through DuckDB.
 
 ## Fix

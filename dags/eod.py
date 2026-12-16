@@ -99,7 +99,10 @@ def eod():
         return {"by_type": rep["by_type"], "flags": rep["flags"]}
 
     # Runs even if a fetch failed: curated refreshes from whatever staged has; failing tests fail this task.
-    @task.bash(trigger_rule="all_done")
+    # Retries: reads of staged Parquet on the bind mount sometimes fail with "Cannot allocate memory" (errno 12)
+    # while the container has GBs free (12-04, 12-08, 12-15); a rerun minutes later works. The models are rebuilt
+    # whole each time, so a retry is safe.
+    @task.bash(trigger_rule="all_done", retries=2, retry_delay=pendulum.duration(minutes=5))
     def dbt_build() -> str:
         return "cd /opt/airflow && /home/airflow/dbt/bin/dbt build --project-dir dbt --profiles-dir dbt"
 

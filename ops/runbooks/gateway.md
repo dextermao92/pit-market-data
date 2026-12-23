@@ -12,22 +12,28 @@ Commands run from the repo root on the host that runs the stack. Times are ET.
   | Field | Meaning | Section |
   |---|---|---|
   | `❌ Gateway 无法连接` (cannot connect) | The API port refuses or times out on connect | [A](#a-api-unreachable-or-hanging) |
+  | `❌ Gateway 未登录` (not logged in) | The API port is closed: waiting for 2FA, or the login gave up | [E](#e-manual-restart-full-login), step 3 |
   | `❌ Gateway 已连接，但请求没有响应` (connected, requests hang) | Connects, then requests hang | [A](#a-api-unreachable-or-hanging) |
   | `❌ 合约查询` (contract lookup) | Logged in, but contract definitions (secdef) don't answer within 20 s | [B](#b-contract-definition-secdef-stall) |
   | `❌ 行情权限` (market data permissions; codes 354, 10089, 10090, 10167, 10168, 10197) | This user gets no live data | [C](#c-no-data-subscriptions-or-competing-session) |
   | `❌ Gateway 美股报价：无` (no US quotes) plus farm codes 1100 / 2103 / 2105 / 2157 | Data farms disconnected | [D](#d-data-farms-disconnected) |
   | `🔧 自动修复` (self-healing) ending in `❌ 自动修复失败` (failed) | Self-healing tried and failed | [E](#e-manual-restart-full-login) |
 
+- A **`🔑 IB Gateway 没有登录`** card from the host watchdog, any day, about 10 minutes after the login is lost:
+  section E, step 3.
 - A **`⏸️ 数据停滞`** card for option or index snapshots: see [stale-snapshots.md](stale-snapshots.md). The watchdog has already
   tried self-healing once.
 - `❌ 任务失败：期权快照 / 指数快照` with `TimeoutError()` after about 4 s means the connect timed out (section A).
 
 ## What already happened automatically
 
-On session days between 04:00 and 20:00, a red check (except section C) self-heals:
+On session days between 04:00 and 20:00, a red check (except section C and `未登录`) self-heals:
 `RECONNECTDATA` (20 s), then `RESTART` (120 s, no 2FA), re-checking after each. A contract-definition stall skips
 straight to `RESTART`. If IBC takes a command and never replies (`Hung`), healing stops, because later commands queue
 behind the stuck one. Outside that window, and for subscription problems, the check only reports.
+
+A Gateway that isn't logged in gets no commands: IBC's `RESTART` needs a logged-in session, and one sent on
+[2026-12-21](../incidents/2026-12-21.md) never finished and blocked every later one (`RESTART already in progress`).
 
 ## Triage
 
@@ -82,8 +88,10 @@ Needs someone with the phone that receives IBKR's 2FA push. Prefer after 16:00 o
    (`EXISTING_SESSION_DETECTED_ACTION=primary` on both).
 2. `docker compose restart ib-gateway`
 3. Approve the push on the phone. With `TWOFA_DEVICE` set in `.env` (e.g. `IB Key`), the login picks that device. If
-   it is empty and the account has several devices, pick one over VNC (`127.0.0.1:5900`). IBC retries the login
-   if the push isn't approved within 180 s.
+   it is empty and the account has several devices, pick one over VNC (`127.0.0.1:5900`). If a push isn't approved
+   in time, IBC logs in again and sends a new one (`RELOGIN_AFTER_TWOFA_TIMEOUT`). If the log says
+   `Re-login after second factor authentication timeout not required`, the container predates that setting:
+   recreate it with `docker compose up -d --no-deps ib-gateway`.
 4. Watch the login: `docker compose logs -f --since 2m ib-gateway | grep -E "Second Factor|Login has completed"`
 5. Changing `.env` (user, password, `TWOFA_DEVICE`) takes effect only when the container is recreated:
    `docker compose up -d --no-deps ib-gateway`, not `restart`.

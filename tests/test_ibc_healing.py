@@ -205,3 +205,50 @@ def test_watchdog_heals_gateway_once_per_stale_episode(tmp_path, monkeypatch):
     assert set(pit.health.watchdog(at(13, 46), heal=heal)) == {"option_snapshots", "index_snapshots"}
     assert pit.health.watchdog(at(13, 51), heal=heal) == []               # same episode: no new alert, no new restart
     assert heals == [1]
+
+
+def api_port(monkeypatch, handle):
+    srv = serve_once(monkeypatch, handle)
+    monkeypatch.setenv("IB_PORT", str(srv.getsockname()[1]))
+    return srv
+
+
+def test_api_port_closed_when_the_proxy_hangs_up(monkeypatch):
+    api_port(monkeypatch, lambda conn: conn.close())  # socat with no API behind it: accepts, then hangs up
+    assert ibc.api_port_closed()
+
+
+def test_api_port_open_when_it_waits_for_the_client(monkeypatch):
+    held = []
+    api_port(monkeypatch, held.append)
+    assert not ibc.api_port_closed(listen=0.2)
+
+
+def test_api_port_closed_when_refused(monkeypatch):
+    srv = socket.create_server(("127.0.0.1", 0))
+    monkeypatch.setenv("IB_HOST", "127.0.0.1")
+    monkeypatch.setenv("IB_PORT", str(srv.getsockname()[1]))
+    srv.close()
+    assert ibc.api_port_closed()
+
+
+def test_failed_connect_says_whether_the_login_is_missing(monkeypatch):
+    import pit.health as health
+
+    def no_connect(cfg, client_offset=0):
+        raise TimeoutError()
+
+    monkeypatch.setattr(health, "connect", no_connect)
+    monkeypatch.setattr(ibc, "api_port_closed", lambda: True)
+    level, fields = health.check_gateway({})
+    assert level == "error" and fields[0][0] == health.NOT_LOGGED_IN and "2FA" in fields[0][1]
+    monkeypatch.setattr(ibc, "api_port_closed", lambda: False)  # port open but the API is wedged: healing may help
+    level, fields = health.check_gateway({})
+    assert level == "error" and fields[0][0] == "❌ Gateway"
+
+
+def test_missing_login_gets_no_ibc_commands():
+    # 2026-12-21: a RESTART sent to a logged-out Gateway never finished and blocked all later ones.
+    from pit.health import NOT_LOGGED_IN
+    logged_out = ("error", [(NOT_LOGGED_IN, "等 2FA", False)])
+    assert healing([logged_out]) == ("error", logged_out[1], [])

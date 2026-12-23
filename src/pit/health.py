@@ -55,12 +55,18 @@ def _num(x) -> str:
 SECDEF_TIMEOUT = 20  # s; a healthy contract-definition server answers in ~1 s
 SECDEF_DOWN = "❌ 合约查询"
 NO_DATA_FIELD = "❌ 行情权限"
+NOT_LOGGED_IN = "❌ Gateway 未登录"
+MANUAL = {NO_DATA_FIELD, NOT_LOGGED_IN}  # IBC commands can't fix these: report only
 
 
 def check_gateway(ibkr_cfg: dict) -> Check:
     try:
         ib, errors = connect(ibkr_cfg, client_offset=3)
     except Exception as e:
+        if ibc.api_port_closed():
+            return "error", [(NOT_LOGGED_IN, "API 端口没有打开：Gateway 正在等手机 2FA，或登录已经放弃。自动修复帮不上忙，需要人工处理：\n"
+                              "1. 手机上有 IBKR 推送就批准\n"
+                              "2. 没有推送：docker compose restart ib-gateway，再批准新的推送", False)]
         return "error", [("❌ Gateway", f"无法连接：{e!r}", False)]
     # A check, not a cold contract fetch: a hung request means a broken Gateway. Contract definitions get their own
     # line: on 2026-10-27 the secdef server answered nothing while login and farms looked fine; runs then live on the
@@ -118,8 +124,10 @@ def gateway_with_healing(ibkr_cfg: dict, check=None, send_command=None, sleep=ti
     """Check; if broken, try IBC's RECONNECTDATA, then RESTART, re-checking after each. Healed -> warn (yellow)."""
     check, send_command = check or check_gateway, send_command or ibc.command
     level, fields = check(ibkr_cfg)
-    if level == "ok" or not heal_window(datetime.now(timezone.utc)) or any(f[0] == NO_DATA_FIELD for f in fields):
-        return level, fields  # off-hours (weekends, holidays, night) or a subscription problem: report only, never restart
+    if level == "ok" or not heal_window(datetime.now(timezone.utc)) or any(f[0] in MANUAL for f in fields):
+        # Off-hours (weekends, holidays, night), a subscription problem or a missing login: report only, never restart.
+        # A RESTART sent to a logged-out Gateway never finishes and blocks every later one (2026-12-21).
+        return level, fields
     log = ["发现 Gateway 异常"]
     for cmd, label, wait in heal_steps(fields):
         try:
@@ -389,7 +397,7 @@ def disk(data_dir: Path) -> Check:
 
 
 HEADLINE = {  # description per report and level
-    "gateway": {"ok": "Gateway 和数据源都正常，可以开始预热", "warn": "发现异常，已自动修复", "error": "Gateway 或数据源异常，自动修复失败，开盘采集可能失败"},
+    "gateway": {"ok": "Gateway 和数据源都正常，可以开始预热", "warn": "发现异常，已自动修复", "error": "Gateway 或数据源异常，没有自动恢复，需要人工处理，否则采集会失败"},
     "warmup": {"ok": "🚀 预热完成，可以开盘", "warn": "预热基本完成，但有问题", "error": "🛑 预热未完成，开盘采集可能受影响"},
     "progress": {"ok": "采集正常进行中", "warn": "采集在进行，但有缺口或出过错（已恢复）", "error": "有数据集正在失败，请查看标 ❌ 的项目"},
     "summary": {"ok": "今天一切正常", "warn": "我们这边正常，但数据源有缺口", "error": "今天有运行失败，请查看下面标 ❌ 的项目"},

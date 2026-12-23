@@ -32,6 +32,9 @@ services:
       TIME_ZONE: America/New_York
       AUTO_RESTART_TIME: "11:45 PM"  # daily, no 2FA; pre-open data-farm drops are healed by the 09:02 check
       TWOFA_TIMEOUT_ACTION: restart
+      # Push again when a login's 2FA isn't approved in time. Without it IBC gives up after one push and the Gateway
+      # stays logged out until someone restarts the container (2026-12-19 to 12-23: two sessions of options lost).
+      RELOGIN_AFTER_TWOFA_TIMEOUT: "yes"
       TWOFA_DEVICE: ${TWOFA_DEVICE:-}  # exact name in the 2FA device list; empty = pick it by hand over VNC
       EXISTING_SESSION_DETECTED_ACTION: primary  # Gateway keeps its session if the same user logs in elsewhere
     ports:

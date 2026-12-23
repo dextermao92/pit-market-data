@@ -80,3 +80,42 @@ def test_window_is_session_days_0800_to_close_plus_30():
     assert not hw.in_window(datetime(2026, 11, 12, 21, 35, tzinfo=timezone.utc))
     assert not hw.in_window(datetime(2026, 11, 14, 15, 0, tzinfo=timezone.utc))   # Saturday
     assert not hw.in_window(datetime(2026, 11, 26, 15, 0, tzinfo=timezone.utc))   # Thanksgiving
+
+
+TCP = """  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode
+   0: 00000000:0FA3 00000000:0000 0A 00000000:00000000 00:00000000 00000000  1000        0 1 1 0 100 0 0 10 0
+"""  # 4003, socat: listens whether or not the Gateway is logged in
+API_UP = "   1: 00000000000000000000000000000000:0FA1 00000000000000000000000000000000:0000 0A 0:0 0:0 0 1000 0 2\n"
+
+
+def test_api_listening_from_proc_net_tcp():
+    assert not hw.api_listening(TCP)
+    assert hw.api_listening(TCP + API_UP)
+    assert hw.api_listening(TCP + API_UP.replace(":0FA1", ":0FA2"))      # paper
+    assert not hw.api_listening(TCP + API_UP.replace(" 0A ", " 06 "))    # a closing connection, not a listener
+
+
+def fake_docker(monkeypatch, tcp, returncode=0):
+    from subprocess import CompletedProcess
+    ps = "\n".join(json.dumps({"Service": s, "State": "running", "Health": "", "Status": "Up"}) for s in hw.SERVICES)
+
+    def run(args, timeout=30):
+        if "ps" in args:
+            return CompletedProcess(args, 0, ps, "")
+        if "/proc/net/tcp" in args:
+            return CompletedProcess(args, returncode, tcp, "")
+        return CompletedProcess(args, 0, "29.0", "")
+
+    monkeypatch.setattr(hw, "run", run)
+
+
+def test_logged_out_gateway_is_a_problem_even_when_its_container_runs(monkeypatch):
+    fake_docker(monkeypatch, TCP)
+    problems = hw.check_docker()
+    assert list(problems) == ["login"] and "2FA" in problems["login"]["detail"]
+    _, sent = run_checks([problems, problems, {}], window=False)  # a weekend: alerts all the same
+    assert [len(s) for s in sent] == [0, 1, 1]
+    fake_docker(monkeypatch, TCP + API_UP)
+    assert hw.check_docker() == {}
+    fake_docker(monkeypatch, "", returncode=1)  # couldn't look: no claim about the login
+    assert hw.check_docker() == {}

@@ -7,6 +7,8 @@ Problems it reports:
               (2026-11-11: Docker Desktop only starts at sign-in), Docker Desktop not running, or the engine hung
               (2026-11-10: a WSL auto-update stopped it mid-morning)
   service_*   a compose service (airflow, ib-gateway, postgres) not running, or postgres unhealthy
+  login       IB Gateway runs but isn't logged in (2026-12-19: a Windows Update restart on a Saturday, the 2FA push was
+              never approved, and the first alert came with Monday's 08:00 ET check, midnight in Sydney)
   scheduler   the Airflow scheduler is not alive: no DAG runs, so no Airflow alerts either
   reboot      Windows has installed updates and is waiting to restart
 
@@ -30,6 +32,7 @@ from zoneinfo import ZoneInfo
 ROOT = Path(__file__).resolve().parents[2]
 NY = ZoneInfo("America/New_York")
 SERVICES = ("airflow", "ib-gateway", "postgres")
+API_PORTS = (4001, 4002)           # inside the Gateway container: live, paper
 CONFIRM = 2                        # consecutive failing checks before alerting (checks are 5 min apart)
 REMIND = timedelta(minutes=60)     # repeat while still failing, inside the collection window only
 WINDOW = (timedelta(hours=8), timedelta(minutes=30))  # 08:00 ET .. close + 30 min on session days
@@ -104,6 +107,13 @@ def check_docker() -> dict[str, Problem]:
         return {"compose": {"title": "🐳 Docker 有响应，但查不到容器状态", "detail": f"`docker compose ps` 失败：{(r.stderr if r else '超时')[:300]}",
                             "level": "error", "remind": True, "recover": True}}
     problems = service_problems(r.stdout)
+    if "service_ib-gateway" not in problems:
+        r = run([docker, "compose", "exec", "-T", "ib-gateway", "cat", "/proc/net/tcp", "/proc/net/tcp6"], timeout=30)
+        if r and r.returncode == 0 and not api_listening(r.stdout):
+            problems["login"] = {"title": "🔑 IB Gateway 没有登录：期权和指数采集会全部失败",
+                                 "detail": "容器在运行，但 API 端口没有打开。\n处理：手机上批准 IBKR 的 2FA 推送；没有推送就运行 "
+                                           "`docker compose restart ib-gateway`，再批准新的推送。",
+                                 "level": "error", "remind": True, "recover": True}
     if "service_airflow" not in problems:
         r = run([docker, "compose", "exec", "-T", "airflow", "airflow", "jobs", "check", "--job-type", "SchedulerJob"], timeout=60)
         if not r or r.returncode != 0:
@@ -111,6 +121,13 @@ def check_docker() -> dict[str, Problem]:
                                      "detail": "容器在运行，但 `airflow jobs check` 找不到活着的调度器。\n处理：`docker compose restart airflow`",
                                      "level": "error", "remind": True, "recover": True}
     return problems
+
+
+def api_listening(proc_net_tcp: str) -> bool:
+    """From the Gateway container's /proc/net/tcp and tcp6: is the API (4001 live, 4002 paper) listening? The Gateway
+    opens it only once logged in. Read from the kernel, so the Gateway never sees a connection from this check."""
+    rows = (line.split() for line in proc_net_tcp.splitlines())
+    return any(len(c) > 3 and c[3] == "0A" and int(c[1].rpartition(":")[2], 16) in API_PORTS for c in rows)
 
 
 def service_problems(ps_json: str) -> dict[str, Problem]:
